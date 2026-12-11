@@ -19,7 +19,6 @@
     body { background: var(--bg); color: var(--text); padding: 16px; padding-bottom: 180px; }
     h1 { font-size: 1.3rem; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
     
-    /* Khu vực nhập link */
     .input-group { display: flex; gap: 8px; margin-bottom: 12px; }
     input {
       flex: 1; padding: 12px 14px; border-radius: 10px; border: 1px solid #334155;
@@ -36,7 +35,6 @@
     
     #status { font-size: 0.85rem; color: var(--primary); margin-bottom: 16px; min-height: 20px; }
 
-    /* Danh sách nhạc */
     .playlist { display: flex; flex-direction: column; gap: 10px; }
     .track-item {
       background: var(--card); padding: 12px; border-radius: 12px;
@@ -49,7 +47,6 @@
     .track-author { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
     .btn-del { background: transparent; color: #ef4444; padding: 8px; font-size: 1.1rem; }
 
-    /* Trình phát nhạc cố định dưới đáy */
     .player-bar {
       position: fixed; bottom: 0; left: 0; right: 0; background: #1e293b;
       border-top: 1px solid #334155; padding: 14px 16px; z-index: 100;
@@ -70,7 +67,7 @@
 
   <div class="input-group">
     <button class="btn-paste" onclick="pasteLink()">Dán</button>
-    <input type="text" id="tiktok-url" placeholder="Dán link video TikTok vào đây...">
+    <input type="text" id="tiktok-url" placeholder="Dán link video hoặc link âm thanh TikTok...">
     <button class="btn-add" id="btn-fetch" onclick="handleAddTrack()">Lấy nhạc</button>
   </div>
   <div id="status"></div>
@@ -161,11 +158,12 @@
       statusEl.textContent = msg;
     }
 
-   async function handleAddTrack() {
+    async function handleAddTrack() {
       const rawUrl = urlInput.value.trim();
       if (!rawUrl) return setStatus('Vui lòng dán link TikTok!', true);
 
-      const urlMatch = rawUrl.match(/https?:\/\/[^\s]+/);
+      // Lọc URL sạch, loại bỏ dấu ngoặc kép ", dấu < > nếu dán nhầm mã nhúng
+      const urlMatch = rawUrl.match(/https?:\/\/[^\s"'<>]+/);
       if (!urlMatch) return setStatus('Link không hợp lệ!', true);
       let cleanUrl = urlMatch[0];
 
@@ -178,11 +176,10 @@
         let author = '';
         let cover = '';
 
-        // Kiểm tra xem có phải link trang âm thanh (/music/...) không
+        // Nhận diện link âm thanh (/music/ten-nhac-7651666...)
         const musicIdMatch = cleanUrl.match(/\/music\/[^\/?-]+-(\d+)/) || cleanUrl.match(/music_id=(\d+)/);
 
         if (musicIdMatch) {
-          // Trường hợp 1: Link âm thanh gốc trực tiếp
           const musicId = musicIdMatch[1];
           const musicRes = await fetch(`https://www.tikwm.com/api/music/info?music_id=${musicId}`);
           const musicJson = await musicRes.json();
@@ -196,7 +193,7 @@
           author = mData.author || 'TikTok Original Sound';
           cover = mData.cover || '';
         } else {
-          // Trường hợp 2: Link video hoặc link rút gọn (vt.tiktok.com)
+          // Nhận diện link video hoặc link rút gọn vt.tiktok.com
           const apiRes = await fetch(`https://www.tikwm.com/api/?url=${encodeURIComponent(cleanUrl)}`);
           const json = await apiRes.json();
 
@@ -207,7 +204,7 @@
             author = data.music_info?.author || data.author?.nickname || 'TikTok Creator';
             cover = data.music_info?.cover || data.cover || '';
           } else {
-            // Dự phòng: Nếu là link rút gọn vt.tiktok.com trỏ tới trang /music/
+            // Dự phòng cho link rút gọn vt.tiktok.com dẫn tới trang âm thanh
             const resolveRes = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(cleanUrl)}`);
             const resolveJson = await resolveRes.json();
             const finalUrl = resolveJson.status?.url || '';
@@ -257,6 +254,7 @@
         fetchBtn.disabled = false;
       }
     }
+
     let tracks = [];
     let currentIndex = -1;
     let currentObjectUrl = null;
