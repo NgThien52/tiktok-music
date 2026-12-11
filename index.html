@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>TikTok Music Loop</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0f172a">
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --primary: #38bdf8;
+      --accent: #f43f5e;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 16px; padding-bottom: 180px; }
+    h1 { font-size: 1.3rem; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+    
+    /* Khu vực nhập link */
+    .input-group { display: flex; gap: 8px; margin-bottom: 12px; }
+    input {
+      flex: 1; padding: 12px 14px; border-radius: 10px; border: 1px solid #334155;
+      background: var(--card); color: var(--text); font-size: 0.95rem; outline: none;
+    }
+    input:focus { border-color: var(--primary); }
+    button {
+      padding: 12px 16px; border-radius: 10px; border: none; font-weight: 600;
+      cursor: pointer; transition: 0.2s; font-size: 0.9rem;
+    }
+    .btn-add { background: var(--primary); color: #0f172a; white-space: nowrap; }
+    .btn-add:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-paste { background: #334155; color: var(--text); }
+    
+    #status { font-size: 0.85rem; color: var(--primary); margin-bottom: 16px; min-height: 20px; }
+
+    /* Danh sách nhạc */
+    .playlist { display: flex; flex-direction: column; gap: 10px; }
+    .track-item {
+      background: var(--card); padding: 12px; border-radius: 12px;
+      display: flex; align-items: center; gap: 12px; border: 1px solid transparent;
+    }
+    .track-item.active { border-color: var(--primary); background: #1e293b; }
+    .track-cover { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; background: #334155; flex-shrink: 0; }
+    .track-info { flex: 1; min-width: 0; cursor: pointer; }
+    .track-title { font-size: 0.95rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .track-author { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+    .btn-del { background: transparent; color: #ef4444; padding: 8px; font-size: 1.1rem; }
+
+    /* Trình phát nhạc cố định dưới đáy */
+    .player-bar {
+      position: fixed; bottom: 0; left: 0; right: 0; background: #1e293b;
+      border-top: 1px solid #334155; padding: 14px 16px; z-index: 100;
+      box-shadow: 0 -4px 20px rgba(0,0,0,0.4);
+    }
+    .now-playing { font-size: 0.85rem; font-weight: 600; color: var(--primary); margin-bottom: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .progress-wrap { display: flex; align-items: center; gap: 8px; font-size: 0.75rem; color: var(--muted); margin-bottom: 10px; }
+    input[type="range"] { flex: 1; accent-color: var(--primary); height: 4px; }
+    .controls { display: flex; justify-content: space-between; align-items: center; }
+    .ctrl-btn { background: #334155; color: var(--text); padding: 10px 14px; border-radius: 50px; }
+    .ctrl-btn.play-main { background: var(--primary); color: #0f172a; padding: 10px 24px; font-size: 1rem; }
+    .ctrl-btn.active-mode { background: var(--accent); color: white; }
+  </style>
+</head>
+<body>
+
+  <h1>🎵 TikTok Music Loop</h1>
+
+  <div class="input-group">
+    <button class="btn-paste" onclick="pasteLink()">Dán</button>
+    <input type="text" id="tiktok-url" placeholder="Dán link video TikTok vào đây...">
+    <button class="btn-add" id="btn-fetch" onclick="handleAddTrack()">Lấy nhạc</button>
+  </div>
+  <div id="status"></div>
+
+  <div class="playlist" id="playlist"></div>
+
+  <div class="player-bar">
+    <div class="now-playing" id="now-playing">Chưa chọn bài hát</div>
+    <div class="progress-wrap">
+      <span id="cur-time">0:00</span>
+      <input type="range" id="seek-bar" value="0" min="0" max="100" step="0.1">
+      <span id="dur-time">0:00</span>
+    </div>
+    <div class="controls">
+      <button class="ctrl-btn" id="btn-loop" onclick="toggleLoopMode()">🔁 Lặp 1 bài</button>
+      <button class="ctrl-btn" onclick="prevTrack()">⏮</button>
+      <button class="ctrl-btn play-main" id="btn-play" onclick="togglePlay()">▶ Phát</button>
+      <button class="ctrl-btn" onclick="nextTrack()">⏭</button>
+    </div>
+  </div>
+
+  <audio id="audio" preload="auto"></audio>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js');
+    }
+
+    const DB_NAME = 'TikTokAudioDB';
+    const STORE_NAME = 'tracks';
+    let db;
+
+    function initDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const database = e.target.result;
+          if (!database.objectStoreNames.contains(STORE_NAME)) {
+            database.createObjectStore(STORE_NAME, { keyPath: 'id', autoIncrement: true });
+          }
+        };
+        req.onsuccess = (e) => { db = e.target.result; resolve(db); };
+        req.onerror = (e) => reject(e);
+      });
+    }
+
+    function saveTrackToDB(track) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        const store = tx.objectStore(STORE_NAME);
+        const req = store.add(track);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function getAllTracksFromDB() {
+      return new Promise((resolve) => {
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const req = tx.objectStore(STORE_NAME).getAll();
+        req.onsuccess = () => resolve(req.result);
+      });
+    }
+
+    function deleteTrackFromDB(id) {
+      return new Promise((resolve) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).delete(id);
+        tx.oncomplete = () => resolve();
+      });
+    }
+
+    const statusEl = document.getElementById('status');
+    const urlInput = document.getElementById('tiktok-url');
+    const fetchBtn = document.getElementById('btn-fetch');
+
+    async function pasteLink() {
+      try {
+        const text = await navigator.clipboard.readText();
+        urlInput.value = text;
+      } catch (err) {
+        setStatus('Trình duyệt chặn tự động dán, bạn hãy nhấn giữ ô nhập và chọn Dán nhé.');
+      }
+    }
+
+    function setStatus(msg, isError = false) {
+      statusEl.style.color = isError ? '#f43f5e' : '#38bdf8';
+      statusEl.textContent = msg;
+    }
+
+    async function handleAddTrack() {
+      const rawUrl = urlInput.value.trim();
+      if (!rawUrl) return setStatus('Vui lòng dán link TikTok!', true);
+
+      const urlMatch = rawUrl.match(/https?:\/\/[^\s]+/);
+      if (!urlMatch) return setStatus('Link không hợp lệ!', true);
+      const cleanUrl = urlMatch[0];
+
+      fetchBtn.disabled = true;
+      setStatus('⏳ Đang phân tích link TikTok...');
+
+      try {
+        const apiRes = await fetch(`https://www.tikwm.com/api/?url=${encodeURIComponent(cleanUrl)}`);
+        const json = await apiRes.json();
+
+        if (json.code !== 0 || !json.data) {
+          throw new Error(json.msg || 'Không lấy được dữ liệu từ link này.');
+        }
+
+        const data = json.data;
+        const audioUrl = data.music || data.play;
+        const title = data.title ? data.title.slice(0, 60) : `Nhạc TikTok #${Date.now().toString().slice(-4)}`;
+        const author = data.author?.nickname || 'TikTok Creator';
+        const cover = data.cover || '';
+
+        setStatus('⬇️ Đang tải âm thanh về bộ nhớ máy...');
+
+        let audioBlob;
+        try {
+          const directRes = await fetch(audioUrl);
+          if (!directRes.ok) throw new Error('Direct fetch failed');
+          audioBlob = await directRes.blob();
+        } catch (e) {
+          const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(audioUrl)}`;
+          const proxyRes = await fetch(proxyUrl);
+          if (!proxyRes.ok) throw new Error('Không thể tải luồng âm thanh.');
+          audioBlob = await proxyRes.blob();
+        }
+
+        await saveTrackToDB({ title, author, cover, blob: audioBlob, createdAt: Date.now() });
+
+        urlInput.value = '';
+        setStatus('✅ Đã thêm vào danh sách phát offline!');
+        await renderPlaylist();
+      } catch (err) {
+        setStatus('❌ Lỗi: ' + err.message, true);
+      } finally {
+        fetchBtn.disabled = false;
+      }
+    }
+
+    let tracks = [];
+    let currentIndex = -1;
+    let currentObjectUrl = null;
+    let loopMode = 'one';
+
+    const audio = document.getElementById('audio');
+    const playBtn = document.getElementById('btn-play');
+    const loopBtn = document.getElementById('btn-loop');
+    const seekBar = document.getElementById('seek-bar');
+
+    audio.loop = true;
+    loopBtn.classList.add('active-mode');
+
+    function toggleLoopMode() {
+      if (loopMode === 'one') {
+        loopMode = 'all';
+        audio.loop = false;
+        loopBtn.textContent = '🔁 Lặp tất cả';
+        loopBtn.classList.remove('active-mode');
+      } else {
+        loopMode = 'one';
+        audio.loop = true;
+        loopBtn.textContent = '🔁 Lặp 1 bài';
+        loopBtn.classList.add('active-mode');
+      }
+    }
+
+    async function renderPlaylist() {
+      tracks = await getAllTracksFromDB();
+      const listEl = document.getElementById('playlist');
+      listEl.innerHTML = '';
+
+      tracks.forEach((t, index) => {
+        const div = document.createElement('div');
+        div.className = `track-item ${index === currentIndex ? 'active' : ''}`;
+        div.innerHTML = `
+          <img class="track-cover" src="${t.cover}" onerror="this.style.display='none'">
+          <div class="track-info" onclick="playTrack(${index})">
+            <div class="track-title">${t.title}</div>
+            <div class="track-author">${t.author}</div>
+          </div>
+          <button class="btn-del" onclick="removeTrack(${t.id}, ${index})">🗑</button>
+        `;
+        listEl.appendChild(div);
+      });
+    }
+
+    function playTrack(index) {
+      if (index < 0 || index >= tracks.length) return;
+      currentIndex = index;
+      const track = tracks[index];
+
+      if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
+      currentObjectUrl = URL.createObjectURL(track.blob);
+
+      audio.src = currentObjectUrl;
+      audio.play();
+      playBtn.textContent = '⏸ Dừng';
+      document.getElementById('now-playing').textContent = `Đang phát: ${track.title}`;
+
+      updateMediaSession(track);
+      renderPlaylist();
+    }
+
+    function togglePlay() {
+      if (!audio.src && tracks.length > 0) return playTrack(0);
+      if (audio.paused) {
+        audio.play();
+        playBtn.textContent = '⏸ Dừng';
+      } else {
+        audio.pause();
+        playBtn.textContent = '▶ Phát';
+      }
+    }
+
+    function nextTrack() {
+      if (tracks.length === 0) return;
+      const nextIdx = (currentIndex + 1) % tracks.length;
+      playTrack(nextIdx);
+    }
+
+    function prevTrack() {
+      if (tracks.length === 0) return;
+      const prevIdx = (currentIndex - 1 + tracks.length) % tracks.length;
+      playTrack(prevIdx);
+    }
+
+    async function removeTrack(id, index) {
+      await deleteTrackFromDB(id);
+      if (index === currentIndex) {
+        audio.pause();
+        audio.src = '';
+        currentIndex = -1;
+        document.getElementById('now-playing').textContent = 'Chưa chọn bài hát';
+      } else if (index < currentIndex) {
+        currentIndex--;
+      }
+      renderPlaylist();
+    }
+
+    audio.addEventListener('ended', () => {
+      if (loopMode === 'all') nextTrack();
+    });
+
+    audio.addEventListener('timeupdate', () => {
+      if (!audio.duration) return;
+      seekBar.value = (audio.currentTime / audio.duration) * 100;
+      document.getElementById('cur-time').textContent = formatTime(audio.currentTime);
+      document.getElementById('dur-time').textContent = formatTime(audio.duration);
+    });
+
+    seekBar.addEventListener('input', () => {
+      if (!audio.duration) return;
+      audio.currentTime = (seekBar.value / 100) * audio.duration;
+    });
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${m}:${s < 10 ? '0' : ''}${s}`;
+    }
+
+    function updateMediaSession(track) {
+      if ('mediaSession' in navigator) {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: track.title,
+          artist: track.author,
+          artwork: track.cover ? [{ src: track.cover, sizes: '512x512', type: 'image/jpeg' }] : []
+        });
+        navigator.mediaSession.setActionHandler('play', () => { audio.play(); playBtn.textContent = '⏸ Dừng'; });
+        navigator.mediaSession.setActionHandler('pause', () => { audio.pause(); playBtn.textContent = '▶ Phát'; });
+        navigator.mediaSession.setActionHandler('nexttrack', nextTrack);
+        navigator.mediaSession.setActionHandler('previoustrack', prevTrack);
+      }
+    }
+
+    initDB().then(renderPlaylist);
+  </script>
+</body>
+</html>
