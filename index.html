@@ -161,30 +161,76 @@
       statusEl.textContent = msg;
     }
 
-    async function handleAddTrack() {
+   async function handleAddTrack() {
       const rawUrl = urlInput.value.trim();
       if (!rawUrl) return setStatus('Vui lòng dán link TikTok!', true);
 
       const urlMatch = rawUrl.match(/https?:\/\/[^\s]+/);
       if (!urlMatch) return setStatus('Link không hợp lệ!', true);
-      const cleanUrl = urlMatch[0];
+      let cleanUrl = urlMatch[0];
 
       fetchBtn.disabled = true;
       setStatus('⏳ Đang phân tích link TikTok...');
 
       try {
-        const apiRes = await fetch(`https://www.tikwm.com/api/?url=${encodeURIComponent(cleanUrl)}`);
-        const json = await apiRes.json();
+        let audioUrl = '';
+        let title = '';
+        let author = '';
+        let cover = '';
 
-        if (json.code !== 0 || !json.data) {
-          throw new Error(json.msg || 'Không lấy được dữ liệu từ link này.');
+        // Kiểm tra xem có phải link trang âm thanh (/music/...) không
+        const musicIdMatch = cleanUrl.match(/\/music\/[^\/?-]+-(\d+)/) || cleanUrl.match(/music_id=(\d+)/);
+
+        if (musicIdMatch) {
+          // Trường hợp 1: Link âm thanh gốc trực tiếp
+          const musicId = musicIdMatch[1];
+          const musicRes = await fetch(`https://www.tikwm.com/api/music/info?music_id=${musicId}`);
+          const musicJson = await musicRes.json();
+
+          if (musicJson.code !== 0 || !musicJson.data) {
+            throw new Error('Không lấy được thông tin từ link âm thanh này.');
+          }
+          const mData = musicJson.data;
+          audioUrl = mData.play;
+          title = mData.title || `Nhạc gốc #${musicId.slice(-4)}`;
+          author = mData.author || 'TikTok Original Sound';
+          cover = mData.cover || '';
+        } else {
+          // Trường hợp 2: Link video hoặc link rút gọn (vt.tiktok.com)
+          const apiRes = await fetch(`https://www.tikwm.com/api/?url=${encodeURIComponent(cleanUrl)}`);
+          const json = await apiRes.json();
+
+          if (json.code === 0 && json.data) {
+            const data = json.data;
+            audioUrl = data.music || data.play;
+            title = data.music_info?.title || (data.title ? data.title.slice(0, 60) : `Nhạc TikTok #${Date.now().toString().slice(-4)}`);
+            author = data.music_info?.author || data.author?.nickname || 'TikTok Creator';
+            cover = data.music_info?.cover || data.cover || '';
+          } else {
+            // Dự phòng: Nếu là link rút gọn vt.tiktok.com trỏ tới trang /music/
+            const resolveRes = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(cleanUrl)}`);
+            const resolveJson = await resolveRes.json();
+            const finalUrl = resolveJson.status?.url || '';
+            const resolvedMusicMatch = finalUrl.match(/\/music\/[^\/?-]+-(\d+)/);
+
+            if (!resolvedMusicMatch) {
+              throw new Error(json.msg || 'Không lấy được dữ liệu từ link này.');
+            }
+
+            const musicId = resolvedMusicMatch[1];
+            const musicRes = await fetch(`https://www.tikwm.com/api/music/info?music_id=${musicId}`);
+            const musicJson = await musicRes.json();
+            if (musicJson.code !== 0 || !musicJson.data) throw new Error('Lỗi tải dữ liệu nhạc gốc.');
+
+            const mData = musicJson.data;
+            audioUrl = mData.play;
+            title = mData.title || `Nhạc gốc #${musicId.slice(-4)}`;
+            author = mData.author || 'TikTok Original Sound';
+            cover = mData.cover || '';
+          }
         }
 
-        const data = json.data;
-        const audioUrl = data.music || data.play;
-        const title = data.title ? data.title.slice(0, 60) : `Nhạc TikTok #${Date.now().toString().slice(-4)}`;
-        const author = data.author?.nickname || 'TikTok Creator';
-        const cover = data.cover || '';
+        if (!audioUrl) throw new Error('Không tìm thấy file âm thanh.');
 
         setStatus('⬇️ Đang tải âm thanh về bộ nhớ máy...');
 
@@ -203,7 +249,7 @@
         await saveTrackToDB({ title, author, cover, blob: audioBlob, createdAt: Date.now() });
 
         urlInput.value = '';
-        setStatus('✅ Đã thêm vào danh sách phát offline!');
+        setStatus(`✅ Đã thêm: ${title}`);
         await renderPlaylist();
       } catch (err) {
         setStatus('❌ Lỗi: ' + err.message, true);
@@ -211,7 +257,6 @@
         fetchBtn.disabled = false;
       }
     }
-
     let tracks = [];
     let currentIndex = -1;
     let currentObjectUrl = null;
