@@ -1792,6 +1792,10 @@ function openSettingsModal() {
         }
 
         ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Nếu đang tạm dừng hoặc chưa phát nhạc thì không vẽ sóng âm
+        if (audio.paused) return;
+
         analyserNode.getByteFrequencyData(dataArray);
 
         const barCount = Math.max(24, Math.floor(rect.width / 12));
@@ -1809,10 +1813,12 @@ function openSettingsModal() {
         for (let i = 0; i < barCount; i++) {
           const centerDist = Math.abs(i - (barCount - 1) / 2) / ((barCount - 1) / 2);
           const dataIndex = 3 + Math.floor(centerDist * (bufferLength * 0.55));
-          const rawVal = audio.paused ? 6 : dataArray[dataIndex];
+          const rawVal = dataArray[dataIndex];
+
+          if (rawVal <= 2) continue; // Bỏ qua khi tín hiệu âm thanh bằng 0
 
           const normalized = Math.pow(rawVal / 255, 1.35);
-          const barHeight = Math.max(8 * dpr, normalized * (canvas.height * 0.85));
+          const barHeight = Math.min(canvas.height * 0.85, normalized * (canvas.height * 0.85));
           const x = i * (barWidth + gap);
 
           let currentY = canvas.height;
