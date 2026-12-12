@@ -818,14 +818,9 @@
     </div>
   </div>
 
-  <!-- Trình phát nhạc đáy màn hình -->
-  <div class="player-bar">
-    <!-- Trình phát nhạc đáy màn hình -->
+ <!-- Trình phát nhạc đáy màn hình -->
   <div class="player-bar" id="player-bar">
     <canvas id="visualizer"></canvas>
-    <div class="player-inner">
-      <div class="fx-drawer" id="fx-drawer">
-        <!-- (Giữ nguyên nội dung bên trong fx-drawer của bạn) -->
     <div class="player-inner">
       <div class="fx-drawer" id="fx-drawer">
         <div class="fx-row">
@@ -879,9 +874,6 @@
       </div>
     </div>
   </div>
-
-  <audio id="audio" preload="auto" crossorigin="anonymous"></audio>
-
   <script>
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js');
