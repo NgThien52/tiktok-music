@@ -1,6 +1,6 @@
 {
   "name": "TikTok Music Loop",
-  "short_name": "TT Music",
+  "short_name": "TikTok Music",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#090d16",
