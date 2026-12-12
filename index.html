@@ -488,25 +488,26 @@
       overflow: hidden;
     }
 
-    #visualizer {
+   #visualizer {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
       z-index: 0;
       pointer-events: none;
-      opacity: 0.28;
+      opacity: 0.42;
+      filter: brightness(1.25) saturate(1.25); /* Tăng độ tươi và rực của màu neon */
       transition: opacity 0.4s ease;
     }
     .player-bar.is-playing #visualizer {
-      opacity: 0.44;
+      opacity: 0.72; /* Sáng rõ hơn hẳn khi nhạc chạy nhưng vẫn giữ khoảng an toàn cho nút */
     }
 
     .player-bar::after {
       content: '';
       position: absolute;
       inset: 0;
-      background: linear-gradient(to top, rgba(9, 13, 22, 0.72) 0%, rgba(9, 13, 22, 0.35) 100%);
+      background: linear-gradient(to top, rgba(9, 13, 22, 0.5) 0%, rgba(9, 13, 22, 0.15) 100%);
       z-index: 1;
       pointer-events: none;
     }
