@@ -32,7 +32,6 @@
       color: var(--text);
     }
 
-    /* Hiệu ứng nền ánh sáng cực quang mờ ở phía trên */
     body::before {
       content: '';
       position: fixed;
@@ -55,10 +54,8 @@
       margin: 0 auto;
     }
 
-    /* Header */
     .header {
       display: flex;
-      justify-content: space-between;
       align-items: center;
       margin-bottom: 16px;
     }
@@ -72,18 +69,7 @@
       align-items: center;
       gap: 8px;
     }
-    .btn-refresh {
-      background: rgba(51, 65, 85, 0.6);
-      color: var(--text);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      padding: 8px 10px;
-      border-radius: 10px;
-      font-size: 0.9rem;
-      cursor: pointer;
-    }
-    .btn-refresh:active { transform: rotate(180deg); transition: 0.3s; }
 
-    /* Khu vực nhập link chuẩn mobile */
     .input-group {
       display: flex;
       gap: 6px;
@@ -142,7 +128,6 @@
       padding-left: 2px;
     }
 
-    /* Danh sách bài hát */
     .playlist-header {
       display: flex;
       justify-content: space-between;
@@ -194,7 +179,6 @@
       background: #1e293b;
     }
 
-    /* Sóng âm Equalizer nhảy động khi bài đang phát */
     .eq-bars {
       position: absolute;
       inset: 0;
@@ -259,7 +243,6 @@
     .btn-icon:hover { background: rgba(255, 255, 255, 0.08); color: var(--text); }
     .btn-del:hover { color: var(--accent); }
 
-    /* Trình phát nhạc kính mờ + Đĩa than xoay tròn ở đáy */
     .player-bar {
       position: fixed;
       bottom: 0;
@@ -285,7 +268,6 @@
       margin-bottom: 10px;
     }
 
-    /* Đĩa than Vinyl xoay tròn */
     .vinyl-disc {
       width: 46px;
       height: 46px;
@@ -392,7 +374,6 @@
   <div class="container">
     <div class="header">
       <h1>🎵 TikTok Music Loop</h1>
-      <button class="btn-refresh" onclick="location.reload(true)" title="Cập nhật giao diện">🔄</button>
     </div>
 
     <div class="input-group">
