@@ -54,9 +54,7 @@
       margin: 0 auto;
     }
 
-    /* Header & Công cụ nhanh */
-   /* Header & Công cụ nhanh */
-  /* Header & Công cụ nhanh (tách thành 2 hàng thoáng đãng) */
+    /* Header & Công cụ nhanh (tách thành 2 hàng thoáng đãng) */
     .header {
       display: flex;
       flex-direction: column;
@@ -241,7 +239,7 @@
       white-space: nowrap;
     }
 
-    /* Thanh công cụ Chọn nhiều (Batch Action Bar) */
+    /* Thanh công cụ Chọn nhiều */
     .batch-bar {
       display: none;
       align-items: center;
@@ -322,7 +320,6 @@
       background: rgba(56, 189, 248, 0.12);
     }
 
-    /* Ô checkbox tròn khi bật chế độ chọn nhiều */
     .select-check {
       width: 22px;
       height: 22px;
@@ -475,8 +472,7 @@
       font-weight: 700;
     }
 
-    /* Trình phát nhạc dưới đáy */
-   /* Trình phát nhạc đáy màn hình với nền sóng âm toàn chiều rộng */
+    /* Trình phát nhạc đáy màn hình với nền sóng âm toàn chiều rộng */
     .player-bar {
       position: fixed;
       bottom: 0;
@@ -492,7 +488,6 @@
       overflow: hidden;
     }
 
-    /* Lớp sóng âm chạy làm nền phía sau toàn bộ khung player */
     #visualizer {
       position: absolute;
       inset: 0;
@@ -500,14 +495,13 @@
       height: 100%;
       z-index: 0;
       pointer-events: none;
-      opacity: 0.28; /* Giữ độ mờ vừa phải để không làm chói mắt hay che nút phía trước */
+      opacity: 0.28;
       transition: opacity 0.4s ease;
     }
     .player-bar.is-playing #visualizer {
-      opacity: 0.42;
+      opacity: 0.44;
     }
 
-    /* Lớp màng tối nhẹ giúp chữ và nút phía trước luôn tương phản rõ nét */
     .player-bar::after {
       content: '';
       position: absolute;
@@ -519,24 +513,9 @@
 
     .player-inner {
       position: relative;
-      z-index: 2; /* Nổi hẳn lên trên sóng âm */
+      z-index: 2;
       max-width: 600px;
       margin: 0 auto;
-    }
-
-    /* Tăng độ tương phản cho chữ và nút trên nền động */
-    .now-playing {
-      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95);
-    }
-    .now-playing-label, .progress-wrap span {
-      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
-      color: #cbd5e1;
-    }
-    .ctrl-btn {
-      background: rgba(15, 23, 42, 0.82);
-      backdrop-filter: blur(6px);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
     }
 
     .player-top {
@@ -583,25 +562,28 @@
       font-size: 0.68rem;
       text-transform: uppercase;
       letter-spacing: 0.8px;
-      color: var(--muted);
+      color: #cbd5e1;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
       margin-bottom: 2px;
     }
     .now-playing {
       font-size: 0.88rem;
       font-weight: 600;
       color: var(--text);
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
     .btn-fx-toggle {
-      background: rgba(51, 65, 85, 0.7);
+      background: rgba(15, 23, 42, 0.82);
       color: var(--primary);
       padding: 6px 10px;
       border-radius: 10px;
       font-size: 0.76rem;
-      border: 1px solid rgba(56, 189, 248, 0.3);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      backdrop-filter: blur(6px);
     }
     .btn-fx-toggle.active {
       background: var(--primary);
@@ -613,7 +595,8 @@
       align-items: center;
       gap: 8px;
       font-size: 0.74rem;
-      color: var(--muted);
+      color: #cbd5e1;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
       margin-bottom: 10px;
     }
     input[type="range"] {
@@ -631,28 +614,33 @@
       gap: 6px;
     }
     .ctrl-btn {
-      background: rgba(51, 65, 85, 0.7);
+      background: rgba(15, 23, 42, 0.82);
+      backdrop-filter: blur(6px);
       color: var(--text);
       padding: 9px 12px;
       border-radius: 50px;
       font-size: 0.8rem;
-      border: 1px solid rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
     }
     .ctrl-btn.play-main {
       background: linear-gradient(135deg, #38bdf8, #3b82f6);
       color: #090d16;
       padding: 10px 22px;
       font-size: 0.9rem;
-      box-shadow: 0 4px 15px rgba(56, 189, 248, 0.35);
+      border: none;
+      box-shadow: 0 4px 15px rgba(56, 189, 248, 0.4);
     }
     .ctrl-btn.active-mode {
       background: linear-gradient(135deg, #f43f5e, #e11d48);
       color: white;
-      box-shadow: 0 4px 12px rgba(244, 63, 94, 0.3);
+      border: none;
+      box-shadow: 0 4px 12px rgba(244, 63, 94, 0.35);
     }
     .ctrl-btn.shuffle-on {
       background: linear-gradient(135deg, #818cf8, #6366f1);
       color: white;
+      border: none;
       box-shadow: 0 4px 12px rgba(129, 140, 248, 0.35);
     }
 
@@ -758,7 +746,6 @@
 
     <div class="category-bar" id="category-bar"></div>
 
-    <!-- Thanh thao tác hàng loạt khi bật chế độ Chọn nhiều -->
     <div class="batch-bar" id="batch-bar">
       <div class="batch-left">
         <button class="batch-btn" id="btn-select-all" onclick="toggleSelectAll()">Chọn tất cả</button>
@@ -778,7 +765,7 @@
     <div class="playlist" id="playlist"></div>
   </div>
 
-  <!-- Modal Phân Mục (Hỗ trợ cả 1 bài và nhiều bài) -->
+  <!-- Modal Phân Mục -->
   <div class="modal-backdrop" id="cat-modal" onclick="closeModal('cat-modal')">
     <div class="modal-box" onclick="event.stopPropagation()">
       <div class="modal-title" id="cat-modal-title">Chọn mục cho bài hát</div>
@@ -818,7 +805,7 @@
     </div>
   </div>
 
- <!-- Trình phát nhạc đáy màn hình -->
+  <!-- Trình phát nhạc đáy màn hình -->
   <div class="player-bar" id="player-bar">
     <canvas id="visualizer"></canvas>
     <div class="player-inner">
@@ -874,6 +861,9 @@
       </div>
     </div>
   </div>
+
+  <audio id="audio" preload="auto" crossorigin="anonymous"></audio>
+
   <script>
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js');
@@ -919,7 +909,7 @@
     // ================= 2. CATEGORIES (MỤC NHẠC) =================
     let categories = [];
     let selectedCatId = 'all';
-    let assigningTrackIds = []; // Mảng ID hỗ trợ gán 1 hoặc nhiều bài cùng lúc
+    let assigningTrackIds = [];
 
     async function loadCategories() {
       categories = await dbAction(STORE_CATS, 'readonly', s => s.getAll());
@@ -1117,7 +1107,6 @@
 
       for (let i = 0; i < ids.length; i++) {
         downloadTrack(ids[i]);
-        // Giãn cách 350ms giữa mỗi tệp để trình duyệt không chặn tải nhiều file cùng lúc
         await new Promise(r => setTimeout(r, 350));
       }
       toggleSelectMode(false);
@@ -1257,19 +1246,26 @@
     audio.loop = true;
 
     function syncPlayUI(isPlaying) {
+      const playerBar = document.getElementById('player-bar');
       if (isPlaying) {
         playBtn.textContent = '⏸ Dừng';
         vinylDisc.classList.add('spinning');
+        playerBar?.classList.add('is-playing');
         playerState.textContent = pointB !== null ? 'Đang lặp đoạn A–B' : (isShuffle ? 'Đang phát ngẫu nhiên' : 'Đang phát nhạc');
       } else {
         playBtn.textContent = '▶ Phát';
         vinylDisc.classList.remove('spinning');
+        playerBar?.classList.remove('is-playing');
         playerState.textContent = 'Đã tạm dừng';
       }
       renderPlaylist();
     }
 
-    audio.addEventListener('play', () => syncPlayUI(true));
+    audio.addEventListener('play', () => {
+      initAudioGraph();
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      syncPlayUI(true);
+    });
     audio.addEventListener('pause', () => syncPlayUI(false));
 
     function toggleLoopMode() {
@@ -1477,7 +1473,7 @@
       if (loopMode === 'all') nextTrack();
     });
 
-    // ================= 6. CẮT ĐOẠN A-B & HIỆU ỨNG ÂM THANH =================
+    // ================= 6. CẮT ĐOẠN A-B, HIỆU ỨNG & SÓNG ÂM VISUALIZER =================
     let pointA = null;
     let pointB = null;
     let preservePitch = true;
@@ -1486,6 +1482,7 @@
     let dryGain = null;
     let wetGain = null;
     let isReverbOn = false;
+    let analyserNode = null;
 
     function toggleFxDrawer() {
       const drawer = document.getElementById('fx-drawer');
@@ -1556,8 +1553,6 @@
       document.getElementById('btn-pitch').classList.toggle('on', preservePitch);
     }
 
-   let analyserNode = null;
-
     function initAudioGraph() {
       if (audioCtx) return;
       const AudioContext = window.AudioContext || window.webkitAudioContext;
@@ -1617,14 +1612,12 @@
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         analyserNode.getByteFrequencyData(dataArray);
 
-        // Trải đều cột sóng từ mép trái sang mép phải toàn bộ thanh player
         const barCount = Math.max(24, Math.floor(rect.width / 12));
         const gap = 4 * dpr;
         const barWidth = (canvas.width - gap * (barCount - 1)) / barCount;
         const segHeight = 4 * dpr;
         const segGap = 2 * dpr;
 
-        // Dải màu Neon hiện đại hài hòa với nền tối của app
         const grad = ctx.createLinearGradient(0, canvas.height, canvas.width, 0);
         grad.addColorStop(0, '#38bdf8');
         grad.addColorStop(0.5, '#818cf8');
@@ -1649,15 +1642,6 @@
       }
       draw();
     }
-
-    audio.addEventListener('play', () => {
-      initAudioGraph();
-      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-      document.getElementById('player-bar')?.classList.add('is-playing');
-    });
-    audio.addEventListener('pause', () => {
-      document.getElementById('player-bar')?.classList.remove('is-playing');
-    });
 
     function toggleReverb() {
       initAudioGraph();
@@ -1924,27 +1908,41 @@
       }
     }
 
-    function checkSharedIncoming() {
-      const params = new URLSearchParams(window.location.search);
-      const combined = [params.get('url'), params.get('text'), params.get('title')]
-        .filter(Boolean)
-        .join(' ');
-
-      if (combined) {
-        const match = combined.match(/https?:\/\/[^\s"'<>]+/);
-        urlInput.value = match ? match[0] : combined;
-        window.history.replaceState({}, document.title, window.location.pathname);
-        setTimeout(() => {
-          handleAddTrack();
-        }, 300);
+    async function requestPersistentStorage() {
+      if (navigator.storage && navigator.storage.persist) {
+        await navigator.storage.persist();
       }
     }
 
-    initDB().then(async () => {
-      await loadCategories();
-      await renderPlaylist();
-      checkSharedIncoming();
-    });
+    function checkSharedIncoming() {
+      const params = new URLSearchParams(window.location.search);
+      const rawShared = [params.get('url'), params.get('text'), params.get('title')]
+        .filter(Boolean)
+        .join(' ');
+
+      if (rawShared) {
+        const match = rawShared.match(/https?:\/\/[^\s"'<>]+/);
+        const cleanLink = match ? match[0] : rawShared;
+        urlInput.value = cleanLink;
+        window.history.replaceState({}, document.title, window.location.pathname);
+
+        setStatus('📲 Đã nhận link từ TikTok, đang tải nhạc...');
+        setTimeout(() => {
+          handleAddTrack();
+        }, 400);
+      }
+    }
+
+    initDB()
+      .then(async () => {
+        await requestPersistentStorage();
+        await loadCategories();
+        await renderPlaylist();
+        checkSharedIncoming();
+      })
+      .catch((err) => {
+        setStatus('❌ Lỗi khởi tạo bộ nhớ: ' + err.message, true);
+      });
   </script>
 </body>
 </html>
