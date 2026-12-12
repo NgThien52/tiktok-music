@@ -320,6 +320,22 @@
       background: rgba(56, 189, 248, 0.12);
     }
 
+    .drag-handle {
+      color: var(--muted);
+      font-size: 1.15rem;
+      padding: 4px 2px;
+      cursor: grab;
+      touch-action: none; /* Bắt buộc để vuốt kéo mượt trên điện thoại */
+      user-select: none;
+      flex-shrink: 0;
+    }
+    .drag-handle:active { cursor: grabbing; color: var(--primary); }
+    .track-item.dragging {
+      opacity: 0.45;
+      border-color: var(--primary);
+      background: rgba(56, 189, 248, 0.18);
+    }
+
     .select-check {
       width: 22px;
       height: 22px;
@@ -766,6 +782,7 @@
         <option value="newest">Mới nhất</option>
         <option value="oldest">Cũ nhất</option>
         <option value="az">Tên A → Z</option>
+        <option value="custom">Thủ công</option>
       </select>
     </div>
 
@@ -852,6 +869,12 @@
           </div>
         </div>
       </div>
+      <div class="fx-row">
+          <span class="fx-label">⚖️ Cân bằng âm lượng:</span>
+          <div class="fx-btns">
+            <button class="fx-btn on" id="btn-norm" onclick="toggleNormalizer()">Tự động (Bật)</button>
+          </div>
+        </div>
 
       <div class="player-top">
         <div class="vinyl-disc" id="vinyl-disc">
@@ -1325,6 +1348,8 @@
       }
     }
 
+    let dragSrcId = null;
+
     async function renderPlaylist() {
       allTracks = await dbAction(STORE_TRACKS, 'readonly', s => s.getAll());
       const query = document.getElementById('search-input').value.trim().toLowerCase();
@@ -1344,6 +1369,9 @@
       if (sortBy === 'newest') filtered.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
       else if (sortBy === 'oldest') filtered.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
       else if (sortBy === 'az') filtered.sort((a, b) => (a.title || '').localeCompare(b.title || '', 'vi'));
+      else if (sortBy === 'custom') {
+        filtered.sort((a, b) => (a.sortOrder ?? a.id) - (b.sortOrder ?? b.id));
+      }
 
       visibleTracks = filtered;
       if (isSelectMode) updateBatchUI();
@@ -1357,6 +1385,8 @@
         return;
       }
 
+      const canDrag = (sortBy === 'custom' && !query && !isSelectMode);
+
       visibleTracks.forEach((t) => {
         const isCurrent = t.id === currentTrackId;
         const isPlaying = isCurrent && !audio.paused;
@@ -1364,10 +1394,27 @@
 
         const div = document.createElement('div');
         div.className = `track-item ${isCurrent ? 'active' : ''} ${isPlaying ? 'is-playing' : ''} ${isSelected ? 'selected-item' : ''}`;
+        div.dataset.id = t.id;
+
+        if (canDrag) {
+          div.draggable = true;
+          div.addEventListener('dragstart', () => { dragSrcId = t.id; div.classList.add('dragging'); });
+          div.addEventListener('dragend', () => div.classList.remove('dragging'));
+          div.addEventListener('dragover', (e) => e.preventDefault());
+          div.addEventListener('drop', async (e) => {
+            e.preventDefault();
+            if (dragSrcId && dragSrcId !== t.id) await reorderTracks(dragSrcId, t.id);
+          });
+        }
+
         const defaultCover = 'https://cdn-icons-png.flaticon.com/512/3046/3046121.png';
         const catObj = categories.find(c => c.id === t.categoryId);
         const badgeHtml = (selectedCatId === 'all' && catObj)
           ? `<span class="track-badge">${catObj.name}</span>`
+          : '';
+
+        const dragHandleHtml = canDrag
+          ? `<div class="drag-handle" title="Kéo để sắp xếp">⠿</div>`
           : '';
 
         const checkboxHtml = isSelectMode
@@ -1386,6 +1433,7 @@
         const rowClickAction = isSelectMode ? `toggleTrackSelection(${t.id})` : `playTrackById(${t.id})`;
 
         div.innerHTML = `
+          ${dragHandleHtml}
           ${checkboxHtml}
           <div class="cover-wrap" onclick="${rowClickAction}">
             <img class="track-cover" src="${t.cover || defaultCover}" onerror="this.src='${defaultCover}'">
@@ -1400,8 +1448,45 @@
           </div>
           ${actionsHtml}
         `;
+
+        // Hỗ trợ vuốt kéo bằng ngón tay trên màn hình cảm ứng điện thoại
+        if (canDrag) {
+          const handle = div.querySelector('.drag-handle');
+          handle.addEventListener('touchstart', () => {
+            dragSrcId = t.id;
+            div.classList.add('dragging');
+          }, { passive: true });
+
+          handle.addEventListener('touchend', async (e) => {
+            div.classList.remove('dragging');
+            const touch = e.changedTouches[0];
+            const targetEl = document.elementFromPoint(touch.clientX, touch.clientY)?.closest('.track-item');
+            const targetId = targetEl ? Number(targetEl.dataset.id) : null;
+            if (dragSrcId && targetId && dragSrcId !== targetId) {
+              await reorderTracks(dragSrcId, targetId);
+            }
+            dragSrcId = null;
+          });
+        }
+
         listEl.appendChild(div);
       });
+    }
+
+    async function reorderTracks(fromId, toId) {
+      const list = [...visibleTracks];
+      const fromIdx = list.findIndex(t => t.id === fromId);
+      const toIdx = list.findIndex(t => t.id === toId);
+      if (fromIdx === -1 || toIdx === -1) return;
+
+      const [moved] = list.splice(fromIdx, 1);
+      list.splice(toIdx, 0, moved);
+
+      for (let i = 0; i < list.length; i++) {
+        list[i].sortOrder = i;
+        await dbAction(STORE_TRACKS, 'readwrite', s => s.put(list[i]));
+      }
+      await renderPlaylist();
     }
 
     async function renameTrack(id) {
@@ -1512,6 +1597,8 @@
     let pointB = null;
     let audioCtx = null;
     let analyserNode = null;
+    let compressorNode = null;
+    let isNormOn = true;
 
     function toggleFxDrawer() {
       const drawer = document.getElementById('fx-drawer');
@@ -1553,6 +1640,7 @@
       btnB.classList.toggle('on', pointB !== null);
     }
 
+ let lastSavedSec = 0;
     audio.addEventListener('timeupdate', () => {
       if (!audio.duration) return;
       if (pointA !== null && pointB !== null && audio.currentTime >= pointB) {
@@ -1561,6 +1649,14 @@
       seekBar.value = (audio.currentTime / audio.duration) * 100;
       document.getElementById('cur-time').textContent = formatTime(audio.currentTime);
       document.getElementById('dur-time').textContent = formatTime(audio.duration);
+
+      if (currentTrackId && Math.abs(audio.currentTime - lastSavedSec) >= 1) {
+        lastSavedSec = audio.currentTime;
+        localStorage.setItem('tt_resume_state', JSON.stringify({
+          trackId: currentTrackId,
+          time: audio.currentTime
+        }));
+      }
     });
 
     seekBar.addEventListener('input', () => {
@@ -1581,20 +1677,41 @@
       document.getElementById('btn-pitch').classList.toggle('on', preservePitch);
     }
 
-   function initAudioGraph() {
+  function initAudioGraph() {
       if (audioCtx) return;
       const AudioContext = window.AudioContext || window.webkitAudioContext;
       audioCtx = new AudioContext();
       const source = audioCtx.createMediaElementSource(audio);
 
+      // Bộ nén động chuẩn hóa âm lượng giữa các bài to/nhỏ
+      compressorNode = audioCtx.createDynamicsCompressor();
+      compressorNode.threshold.value = -22; // Ngưỡng bắt đầu nén (dB)
+      compressorNode.knee.value = 18;
+      compressorNode.ratio.value = 6;       // Tỷ lệ nén 6:1 giúp tiếng nhỏ nổi lên, tiếng lớn không bị vỡ
+      compressorNode.attack.value = 0.005;
+      compressorNode.release.value = 0.25;
+
       analyserNode = audioCtx.createAnalyser();
       analyserNode.fftSize = 256;
       analyserNode.smoothingTimeConstant = 0.82;
 
-      source.connect(analyserNode);
+      source.connect(compressorNode);
+      compressorNode.connect(analyserNode);
       analyserNode.connect(audioCtx.destination);
 
       startVisualizerLoop();
+    }
+
+    function toggleNormalizer() {
+      isNormOn = !isNormOn;
+      const btn = document.getElementById('btn-norm');
+      btn.classList.toggle('on', isNormOn);
+      btn.textContent = isNormOn ? 'Tự động (Bật)' : 'Đã tắt';
+
+      if (compressorNode) {
+        compressorNode.ratio.value = isNormOn ? 6 : 1;
+        compressorNode.threshold.value = isNormOn ? -22 : 0;
+      }
     }
 
     function startVisualizerLoop() {
@@ -1931,11 +2048,43 @@
       }
     }
 
+   function restoreLastPlayback() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('tt_resume_state'));
+        if (!saved || !saved.trackId) return;
+        const track = allTracks.find(t => t.id === saved.trackId);
+        if (!track || !track.blob) return;
+
+        currentTrackId = track.id;
+        if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
+        currentObjectUrl = URL.createObjectURL(track.blob);
+
+        audio.src = currentObjectUrl;
+        document.getElementById('now-playing').textContent = track.title;
+        vinylCover.src = track.cover || 'https://cdn-icons-png.flaticon.com/512/3046/3046121.png';
+        playerState.textContent = `Tiếp tục từ ${formatTime(saved.time || 0)}`;
+
+        audio.addEventListener('loadedmetadata', function onMeta() {
+          if (saved.time && saved.time < audio.duration) {
+            audio.currentTime = saved.time;
+            seekBar.value = (saved.time / audio.duration) * 100;
+            document.getElementById('cur-time').textContent = formatTime(saved.time);
+            document.getElementById('dur-time').textContent = formatTime(audio.duration);
+          }
+          audio.removeEventListener('loadedmetadata', onMeta);
+        });
+
+        updateMediaSession(track);
+        renderPlaylist();
+      } catch (e) {}
+    }
+
     initDB()
       .then(async () => {
         await requestPersistentStorage();
         await loadCategories();
         await renderPlaylist();
+        restoreLastPlayback();
         checkSharedIncoming();
       })
       .catch((err) => {
