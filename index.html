@@ -851,7 +851,7 @@
   </div>
 
 <!-- TRÌNH PHÁT NHẠC CỐ ĐỊNH DƯỚI ĐÁY -->
-  <div class="player-bar">
+  <div class="player-bar" id="player-bar">
     <canvas id="visualizer"></canvas>
     <div class="player-inner">
       <div class="fx-drawer" id="fx-drawer">
@@ -2123,13 +2123,6 @@ function openSettingsModal() {
       isShakeEnabled = !isShakeEnabled;
       localStorage.setItem('tt_shake_on', isShakeEnabled);
       updateSettingsUI();
-    }
-
-      isShakeEnabled = !isShakeEnabled;
-      const btn = document.getElementById('btn-shake');
-      btn.classList.toggle('on', isShakeEnabled);
-      btn.textContent = isShakeEnabled ? 'Đang bật' : 'Tắt';
-      setStatus(isShakeEnabled ? '📳 Đã bật: Lắc cổ tay để qua bài tiếp theo' : '📴 Đã tắt cảm biến lắc đổi bài');
     }
 
     window.addEventListener('devicemotion', (e) => {
