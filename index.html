@@ -55,36 +55,41 @@
     }
 
     /* Header & Công cụ nhanh */
+   /* Header & Công cụ nhanh */
+  /* Header & Công cụ nhanh (tách thành 2 hàng thoáng đãng) */
     .header {
       display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 14px;
-      gap: 6px;
+      flex-direction: column;
+      align-items: stretch;
+      margin-bottom: 12px;
+      gap: 10px;
     }
     .header h1 {
-      font-size: 1.15rem;
+      font-size: 1.25rem;
       font-weight: 700;
       background: linear-gradient(90deg, #38bdf8, #818cf8, #f43f5e);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
       display: flex;
       align-items: center;
-      gap: 5px;
-      white-space: nowrap;
+      gap: 6px;
     }
     .header-tools {
       display: flex;
       align-items: center;
-      gap: 5px;
+      justify-content: space-between;
+      gap: 6px;
+      width: 100%;
     }
     .tool-pill {
+      flex: 1;
+      justify-content: center;
       background: rgba(30, 41, 59, 0.85);
       color: var(--text);
       border: 1px solid rgba(255, 255, 255, 0.1);
-      padding: 6px 9px;
-      border-radius: 20px;
-      font-size: 0.76rem;
+      padding: 8px 6px;
+      border-radius: 12px;
+      font-size: 0.78rem;
       display: inline-flex;
       align-items: center;
       gap: 4px;
@@ -471,22 +476,67 @@
     }
 
     /* Trình phát nhạc dưới đáy */
+   /* Trình phát nhạc đáy màn hình với nền sóng âm toàn chiều rộng */
     .player-bar {
       position: fixed;
       bottom: 0;
       left: 0;
       right: 0;
-      background: rgba(15, 23, 42, 0.92);
+      background: rgba(9, 13, 22, 0.94);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
-      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
       padding: 12px 16px 16px;
       z-index: 100;
-      box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.65);
+      overflow: hidden;
     }
+
+    /* Lớp sóng âm chạy làm nền phía sau toàn bộ khung player */
+    #visualizer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.28; /* Giữ độ mờ vừa phải để không làm chói mắt hay che nút phía trước */
+      transition: opacity 0.4s ease;
+    }
+    .player-bar.is-playing #visualizer {
+      opacity: 0.42;
+    }
+
+    /* Lớp màng tối nhẹ giúp chữ và nút phía trước luôn tương phản rõ nét */
+    .player-bar::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(9, 13, 22, 0.72) 0%, rgba(9, 13, 22, 0.35) 100%);
+      z-index: 1;
+      pointer-events: none;
+    }
+
     .player-inner {
+      position: relative;
+      z-index: 2; /* Nổi hẳn lên trên sóng âm */
       max-width: 600px;
       margin: 0 auto;
+    }
+
+    /* Tăng độ tương phản cho chữ và nút trên nền động */
+    .now-playing {
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95);
+    }
+    .now-playing-label, .progress-wrap span {
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+      color: #cbd5e1;
+    }
+    .ctrl-btn {
+      background: rgba(15, 23, 42, 0.82);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
     }
 
     .player-top {
@@ -770,6 +820,12 @@
 
   <!-- Trình phát nhạc đáy màn hình -->
   <div class="player-bar">
+    <!-- Trình phát nhạc đáy màn hình -->
+  <div class="player-bar" id="player-bar">
+    <canvas id="visualizer"></canvas>
+    <div class="player-inner">
+      <div class="fx-drawer" id="fx-drawer">
+        <!-- (Giữ nguyên nội dung bên trong fx-drawer của bạn) -->
     <div class="player-inner">
       <div class="fx-drawer" id="fx-drawer">
         <div class="fx-row">
@@ -1508,6 +1564,8 @@
       document.getElementById('btn-pitch').classList.toggle('on', preservePitch);
     }
 
+   let analyserNode = null;
+
     function initAudioGraph() {
       if (audioCtx) return;
       const AudioContext = window.AudioContext || window.webkitAudioContext;
@@ -1532,13 +1590,82 @@
       dryGain.gain.value = 1;
       wetGain.gain.value = 0;
 
+      analyserNode = audioCtx.createAnalyser();
+      analyserNode.fftSize = 256;
+      analyserNode.smoothingTimeConstant = 0.82;
+
       source.connect(dryGain);
       source.connect(reverbNode);
       reverbNode.connect(wetGain);
 
-      dryGain.connect(audioCtx.destination);
-      wetGain.connect(audioCtx.destination);
+      dryGain.connect(analyserNode);
+      wetGain.connect(analyserNode);
+      analyserNode.connect(audioCtx.destination);
+
+      startVisualizerLoop();
     }
+
+    function startVisualizerLoop() {
+      const canvas = document.getElementById('visualizer');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const bufferLength = analyserNode.frequencyBinCount;
+      const dataArray = new Uint8Array(bufferLength);
+
+      function draw() {
+        requestAnimationFrame(draw);
+
+        const dpr = window.devicePixelRatio || 1;
+        const rect = canvas.getBoundingClientRect();
+        if (canvas.width !== Math.floor(rect.width * dpr) || canvas.height !== Math.floor(rect.height * dpr)) {
+          canvas.width = Math.floor(rect.width * dpr);
+          canvas.height = Math.floor(rect.height * dpr);
+        }
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        analyserNode.getByteFrequencyData(dataArray);
+
+        // Trải đều cột sóng từ mép trái sang mép phải toàn bộ thanh player
+        const barCount = Math.max(24, Math.floor(rect.width / 12));
+        const gap = 4 * dpr;
+        const barWidth = (canvas.width - gap * (barCount - 1)) / barCount;
+        const segHeight = 4 * dpr;
+        const segGap = 2 * dpr;
+
+        // Dải màu Neon hiện đại hài hòa với nền tối của app
+        const grad = ctx.createLinearGradient(0, canvas.height, canvas.width, 0);
+        grad.addColorStop(0, '#38bdf8');
+        grad.addColorStop(0.5, '#818cf8');
+        grad.addColorStop(1, '#f43f5e');
+        ctx.fillStyle = grad;
+
+        for (let i = 0; i < barCount; i++) {
+          const dataIndex = Math.floor((i / barCount) * (bufferLength * 0.6));
+          const val = audio.paused ? 6 : Math.max(8, dataArray[dataIndex]);
+          const barHeight = (val / 255) * (canvas.height * 0.92);
+          const x = i * (barWidth + gap);
+
+          let currentY = canvas.height;
+          while (currentY > canvas.height - barHeight) {
+            const drawH = Math.min(segHeight, currentY - (canvas.height - barHeight));
+            ctx.beginPath();
+            ctx.roundRect(x, currentY - drawH, barWidth, drawH, 2 * dpr);
+            ctx.fill();
+            currentY -= (segHeight + segGap);
+          }
+        }
+      }
+      draw();
+    }
+
+    audio.addEventListener('play', () => {
+      initAudioGraph();
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      document.getElementById('player-bar')?.classList.add('is-playing');
+    });
+    audio.addEventListener('pause', () => {
+      document.getElementById('player-bar')?.classList.remove('is-playing');
+    });
 
     function toggleReverb() {
       initAudioGraph();
