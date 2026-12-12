@@ -827,13 +827,6 @@
             <button class="fx-btn" onclick="changeSpeed(1)">1x</button>
           </div>
         </div>
-        <div class="fx-row">
-          <span class="fx-label">🎧 Hiệu ứng:</span>
-          <div class="fx-btns">
-            <button class="fx-btn on" id="btn-pitch" onclick="togglePreservePitch()">Giữ tông gốc</button>
-            <button class="fx-btn" id="btn-reverb" onclick="toggleReverb()">Vang (Reverb)</button>
-          </div>
-        </div>
       </div>
 
       <div class="player-top">
@@ -1410,7 +1403,6 @@
 
       audio.src = currentObjectUrl;
       audio.playbackRate = parseFloat(document.getElementById('speed-slider').value) || 1;
-      audio.preservesPitch = preservePitch;
       audio.play();
 
       document.getElementById('now-playing').textContent = track.title;
@@ -1477,12 +1469,7 @@
     // ================= 6. CẮT ĐOẠN A-B, HIỆU ỨNG & SÓNG ÂM VISUALIZER =================
     let pointA = null;
     let pointB = null;
-    let preservePitch = true;
     let audioCtx = null;
-    let reverbNode = null;
-    let dryGain = null;
-    let wetGain = null;
-    let isReverbOn = false;
     let analyserNode = null;
 
     function toggleFxDrawer() {
@@ -1545,7 +1532,6 @@
       document.getElementById('speed-slider').value = rate;
       document.getElementById('speed-val').textContent = rate.toFixed(2) + 'x';
       audio.playbackRate = rate;
-      audio.preservesPitch = preservePitch;
     }
 
     function togglePreservePitch() {
@@ -1554,40 +1540,17 @@
       document.getElementById('btn-pitch').classList.toggle('on', preservePitch);
     }
 
-    function initAudioGraph() {
+   function initAudioGraph() {
       if (audioCtx) return;
       const AudioContext = window.AudioContext || window.webkitAudioContext;
       audioCtx = new AudioContext();
       const source = audioCtx.createMediaElementSource(audio);
 
-      const sampleRate = audioCtx.sampleRate;
-      const length = sampleRate * 2.2;
-      const impulse = audioCtx.createBuffer(2, length, sampleRate);
-      for (let c = 0; c < 2; c++) {
-        const channelData = impulse.getChannelData(c);
-        for (let i = 0; i < length; i++) {
-          channelData[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, 2.5);
-        }
-      }
-
-      reverbNode = audioCtx.createConvolver();
-      reverbNode.buffer = impulse;
-
-      dryGain = audioCtx.createGain();
-      wetGain = audioCtx.createGain();
-      dryGain.gain.value = 1;
-      wetGain.gain.value = 0;
-
       analyserNode = audioCtx.createAnalyser();
       analyserNode.fftSize = 256;
       analyserNode.smoothingTimeConstant = 0.82;
 
-      source.connect(dryGain);
-      source.connect(reverbNode);
-      reverbNode.connect(wetGain);
-
-      dryGain.connect(analyserNode);
-      wetGain.connect(analyserNode);
+      source.connect(analyserNode);
       analyserNode.connect(audioCtx.destination);
 
       startVisualizerLoop();
@@ -1625,7 +1588,7 @@
         grad.addColorStop(1, '#f43f5e');
         ctx.fillStyle = grad;
 
-      for (let i = 0; i < barCount; i++) {
+        for (let i = 0; i < barCount; i++) {
           const centerDist = Math.abs(i - (barCount - 1) / 2) / ((barCount - 1) / 2);
           const dataIndex = 3 + Math.floor(centerDist * (bufferLength * 0.55));
           const rawVal = audio.paused ? 6 : dataArray[dataIndex];
@@ -1646,16 +1609,6 @@
       }
       draw();
     }
-
-    function toggleReverb() {
-      initAudioGraph();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-      isReverbOn = !isReverbOn;
-      dryGain.gain.value = isReverbOn ? 0.75 : 1.0;
-      wetGain.gain.value = isReverbOn ? 0.55 : 0.0;
-      document.getElementById('btn-reverb').classList.toggle('on', isReverbOn);
-    }
-
     async function exportTrimmedAudio() {
       if (currentTrackId === null) return alert('Hãy chọn một bài hát trước!');
       const track = allTracks.find(t => t.id === currentTrackId);
