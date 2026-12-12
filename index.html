@@ -1624,10 +1624,13 @@
         grad.addColorStop(1, '#f43f5e');
         ctx.fillStyle = grad;
 
-        for (let i = 0; i < barCount; i++) {
-          const dataIndex = Math.floor((i / barCount) * (bufferLength * 0.6));
-          const val = audio.paused ? 6 : Math.max(8, dataArray[dataIndex]);
-          const barHeight = (val / 255) * (canvas.height * 0.92);
+      for (let i = 0; i < barCount; i++) {
+          const centerDist = Math.abs(i - (barCount - 1) / 2) / ((barCount - 1) / 2);
+          const dataIndex = 3 + Math.floor(centerDist * (bufferLength * 0.55));
+          const rawVal = audio.paused ? 6 : dataArray[dataIndex];
+
+          const normalized = Math.pow(rawVal / 255, 1.35);
+          const barHeight = Math.max(8 * dpr, normalized * (canvas.height * 0.85));
           const x = i * (barWidth + gap);
 
           let currentY = canvas.height;
