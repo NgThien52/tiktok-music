@@ -851,7 +851,7 @@
   <div class="player-bar" id="player-bar">
     <canvas id="visualizer"></canvas>
     <div class="player-inner">
-      <div class="fx-drawer" id="fx-drawer">
+   <div class="fx-drawer" id="fx-drawer">
         <div class="fx-row">
           <span class="fx-label">✂️ Lặp & Cắt đoạn A–B:</span>
           <div class="fx-btns">
@@ -868,20 +868,19 @@
             <button class="fx-btn" onclick="changeSpeed(1)">1x</button>
           </div>
         </div>
-      </div>
-      <div class="fx-row">
+        <div class="fx-row">
           <span class="fx-label">⚖️ Cân bằng âm lượng:</span>
           <div class="fx-btns">
             <button class="fx-btn on" id="btn-norm" onclick="toggleNormalizer()">Tự động (Bật)</button>
           </div>
         </div>
+      </div>
 
       <div class="player-top">
         <div class="vinyl-disc" id="vinyl-disc">
           <img id="vinyl-cover" src="https://cdn-icons-png.flaticon.com/512/3046/3046121.png" alt="cover">
         </div>
         <div class="now-playing-info">
-          <div class="now-playing-label" id="player-state">Sẵn sàng phát nền</div>
           <div class="now-playing" id="now-playing">Chưa chọn bài hát</div>
         </div>
         <button class="btn-fx-toggle" id="btn-fx-toggle" onclick="toggleFxDrawer()" style="font-size:1rem; padding:5px 10px;">☰</button>
@@ -1141,7 +1140,6 @@
           currentTrackId = null;
           clearAB();
           document.getElementById('now-playing').textContent = 'Chưa chọn bài hát';
-          playerState.textContent = 'Sẵn sàng phát nền';
           vinylDisc.classList.remove('spinning');
         }
       }
@@ -1292,8 +1290,6 @@
     const seekBar = document.getElementById('seek-bar');
     const vinylDisc = document.getElementById('vinyl-disc');
     const vinylCover = document.getElementById('vinyl-cover');
-    const playerState = document.getElementById('player-state');
-
     audio.loop = true;
 
    const ICON_PLAY = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
@@ -1307,12 +1303,10 @@
         playBtn.innerHTML = ICON_PAUSE;
         vinylDisc.classList.add('spinning');
         playerBar?.classList.add('is-playing');
-        playerState.textContent = pointB !== null ? 'Đang lặp đoạn A–B' : (isShuffle ? 'Đang phát ngẫu nhiên' : 'Đang phát nhạc');
       } else {
         playBtn.innerHTML = ICON_PLAY;
         vinylDisc.classList.remove('spinning');
         playerBar?.classList.remove('is-playing');
-        playerState.textContent = 'Đã tạm dừng';
       }
       renderPlaylist();
     }
@@ -1343,9 +1337,6 @@
     function toggleShuffle() {
       isShuffle = !isShuffle;
       shuffleBtn.classList.toggle('shuffle-on', isShuffle);
-      if (!audio.paused) {
-        playerState.textContent = isShuffle ? 'Đang phát ngẫu nhiên' : 'Đang phát nhạc';
-      }
     }
 
     let dragSrcId = null;
@@ -1582,7 +1573,6 @@
         currentTrackId = null;
         clearAB();
         document.getElementById('now-playing').textContent = 'Chưa chọn bài hát';
-        playerState.textContent = 'Sẵn sàng phát nền';
         vinylDisc.classList.remove('spinning');
       }
       renderPlaylist();
@@ -1621,14 +1611,12 @@
       pointB = audio.currentTime;
       audio.currentTime = pointA;
       updateABButtons();
-      if (!audio.paused) playerState.textContent = 'Đang lặp đoạn A–B';
     }
 
     function clearAB() {
       pointA = null;
       pointB = null;
       updateABButtons();
-      if (!audio.paused) playerState.textContent = isShuffle ? 'Đang phát ngẫu nhiên' : 'Đang phát nhạc';
     }
 
     function updateABButtons() {
@@ -2062,7 +2050,6 @@
         audio.src = currentObjectUrl;
         document.getElementById('now-playing').textContent = track.title;
         vinylCover.src = track.cover || 'https://cdn-icons-png.flaticon.com/512/3046/3046121.png';
-        playerState.textContent = `Tiếp tục từ ${formatTime(saved.time || 0)}`;
 
         audio.addEventListener('loadedmetadata', function onMeta() {
           if (saved.time && saved.time < audio.duration) {
