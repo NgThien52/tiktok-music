@@ -60,31 +60,31 @@
       justify-content: space-between;
       align-items: center;
       margin-bottom: 14px;
-      gap: 8px;
+      gap: 6px;
     }
     .header h1 {
-      font-size: 1.2rem;
+      font-size: 1.15rem;
       font-weight: 700;
       background: linear-gradient(90deg, #38bdf8, #818cf8, #f43f5e);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       white-space: nowrap;
     }
     .header-tools {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
     }
     .tool-pill {
       background: rgba(30, 41, 59, 0.85);
       color: var(--text);
       border: 1px solid rgba(255, 255, 255, 0.1);
-      padding: 6px 10px;
+      padding: 6px 9px;
       border-radius: 20px;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       display: inline-flex;
       align-items: center;
       gap: 4px;
@@ -94,6 +94,11 @@
       background: rgba(244, 63, 94, 0.2);
       border-color: var(--accent);
       color: #fda4af;
+    }
+    .tool-pill.active-select {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: var(--primary);
+      color: var(--primary);
     }
 
     /* Khu vực nhập link TikTok */
@@ -231,6 +236,45 @@
       white-space: nowrap;
     }
 
+    /* Thanh công cụ Chọn nhiều (Batch Action Bar) */
+    .batch-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 9px 12px;
+      border-radius: 12px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .batch-bar.open { display: flex; }
+    .batch-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      color: var(--text);
+    }
+    .batch-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .batch-btn {
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      background: #1e293b;
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .batch-btn.move { color: var(--primary); border-color: rgba(56, 189, 248, 0.35); }
+    .batch-btn.dl { color: var(--success); border-color: rgba(16, 185, 129, 0.35); }
+    .batch-btn.del { color: #fda4af; background: rgba(244, 63, 94, 0.2); border-color: rgba(244, 63, 94, 0.4); }
+    .batch-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
     /* Danh sách bài hát */
     .playlist-header {
       display: flex;
@@ -267,6 +311,30 @@
       border-color: rgba(56, 189, 248, 0.5);
       background: linear-gradient(90deg, rgba(56, 189, 248, 0.14), rgba(30, 41, 59, 0.85));
       box-shadow: 0 4px 16px rgba(56, 189, 248, 0.12);
+    }
+    .track-item.selected-item {
+      border-color: var(--primary);
+      background: rgba(56, 189, 248, 0.12);
+    }
+
+    /* Ô checkbox tròn khi bật chế độ chọn nhiều */
+    .select-check {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 0.75rem;
+      color: #090d16;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .select-check.checked {
+      background: var(--primary);
+      border-color: var(--primary);
     }
 
     .cover-wrap {
@@ -361,7 +429,7 @@
     .btn-icon:hover { background: rgba(255, 255, 255, 0.08); color: var(--text); }
     .btn-del:hover { color: var(--accent); }
 
-    /* Bảng điều khiển âm thanh nâng cao (A-B Loop, Cắt nhạc, Tốc độ, Reverb) */
+    /* Bảng điều khiển âm thanh nâng cao */
     .fx-drawer {
       background: rgba(15, 23, 42, 0.96);
       border: 1px solid rgba(56, 189, 248, 0.25);
@@ -612,15 +680,14 @@
     <div class="header">
       <h1>🎵 TT Music Pro</h1>
       <div class="header-tools">
+        <button class="tool-pill" id="btn-select-mode" onclick="toggleSelectMode()" title="Chọn nhiều bài">☑️ Chọn</button>
         <button class="tool-pill" id="btn-timer" onclick="openTimerModal()" title="Hẹn giờ tắt">⏰ <span id="timer-label">Hẹn giờ</span></button>
         <button class="tool-pill" onclick="document.getElementById('local-audio-input').click()" title="Thêm MP3 từ máy">+ File</button>
         <button class="tool-pill" onclick="openBackupModal()" title="Sao lưu / Khôi phục">💾</button>
       </div>
     </div>
 
-    <!-- Input ẩn để nhập file MP3/M4A từ bộ nhớ máy -->
     <input type="file" id="local-audio-input" accept="audio/*" multiple style="display:none" onchange="handleLocalFiles(event)">
-    <!-- Input ẩn để khôi phục file backup -->
     <input type="file" id="backup-file-input" accept=".json" style="display:none" onchange="importBackup(event)">
 
     <div class="input-group">
@@ -630,7 +697,6 @@
     </div>
     <div id="status"></div>
 
-    <!-- Thanh tìm kiếm & Sắp xếp -->
     <div class="filter-row">
       <input type="text" id="search-input" class="search-box" placeholder="🔍 Tìm tên bài hoặc tác giả..." oninput="renderPlaylist()">
       <select id="sort-select" class="sort-select" onchange="renderPlaylist()">
@@ -640,8 +706,20 @@
       </select>
     </div>
 
-    <!-- Thanh mục nhạc tự tạo -->
     <div class="category-bar" id="category-bar"></div>
+
+    <!-- Thanh thao tác hàng loạt khi bật chế độ Chọn nhiều -->
+    <div class="batch-bar" id="batch-bar">
+      <div class="batch-left">
+        <button class="batch-btn" id="btn-select-all" onclick="toggleSelectAll()">Chọn tất cả</button>
+        <span id="selected-count">Đã chọn: 0</span>
+      </div>
+      <div class="batch-actions">
+        <button class="batch-btn move" id="btn-batch-move" onclick="openBatchCatModal()" disabled>📁 Mục</button>
+        <button class="batch-btn dl" id="btn-batch-dl" onclick="batchDownloadTracks()" disabled>⬇️ Tải</button>
+        <button class="batch-btn del" id="btn-batch-del" onclick="batchDeleteTracks()" disabled>🗑 Xóa</button>
+      </div>
+    </div>
 
     <div class="playlist-header">
       <span id="current-cat-label">Mục: Tất cả</span>
@@ -650,16 +728,16 @@
     <div class="playlist" id="playlist"></div>
   </div>
 
-  <!-- Modal Phân Mục -->
+  <!-- Modal Phân Mục (Hỗ trợ cả 1 bài và nhiều bài) -->
   <div class="modal-backdrop" id="cat-modal" onclick="closeModal('cat-modal')">
     <div class="modal-box" onclick="event.stopPropagation()">
-      <div class="modal-title">Chọn mục cho bài hát</div>
+      <div class="modal-title" id="cat-modal-title">Chọn mục cho bài hát</div>
       <div class="modal-list" id="modal-cat-list"></div>
       <button class="modal-close" onclick="closeModal('cat-modal')">Đóng</button>
     </div>
   </div>
 
-  <!-- Modal Hẹn giờ tắt (Sleep Timer) -->
+  <!-- Modal Hẹn giờ tắt -->
   <div class="modal-backdrop" id="timer-modal" onclick="closeModal('timer-modal')">
     <div class="modal-box" onclick="event.stopPropagation()">
       <div class="modal-title">⏰ Hẹn giờ tắt nhạc (Fade-out)</div>
@@ -693,7 +771,6 @@
   <!-- Trình phát nhạc đáy màn hình -->
   <div class="player-bar">
     <div class="player-inner">
-      <!-- Bảng điều khiển âm thanh nâng cao (A-B Loop, Cắt nhạc, Speed, Reverb) -->
       <div class="fx-drawer" id="fx-drawer">
         <div class="fx-row">
           <span class="fx-label">✂️ Lặp & Cắt đoạn A–B:</span>
@@ -794,7 +871,7 @@
     // ================= 2. CATEGORIES (MỤC NHẠC) =================
     let categories = [];
     let selectedCatId = 'all';
-    let assigningTrackId = null;
+    let assigningTrackIds = []; // Mảng ID hỗ trợ gán 1 hoặc nhiều bài cùng lúc
 
     async function loadCategories() {
       categories = await dbAction(STORE_CATS, 'readonly', s => s.getAll());
@@ -855,45 +932,151 @@
 
     function selectCategory(catId) {
       selectedCatId = catId;
+      selectedIds.clear();
       renderCategoryBar();
       renderPlaylist();
     }
 
     function openCatModal(trackId) {
-      assigningTrackId = trackId;
+      assigningTrackIds = [trackId];
       const track = allTracks.find(t => t.id === trackId);
+      document.getElementById('cat-modal-title').textContent = 'Chọn mục cho bài hát';
+      renderCatModalOptions(track?.categoryId ?? null);
+      document.getElementById('cat-modal').classList.add('open');
+    }
+
+    function openBatchCatModal() {
+      if (selectedIds.size === 0) return;
+      assigningTrackIds = Array.from(selectedIds);
+      document.getElementById('cat-modal-title').textContent = `Chuyển ${assigningTrackIds.length} bài vào mục`;
+      renderCatModalOptions(undefined);
+      document.getElementById('cat-modal').classList.add('open');
+    }
+
+    function renderCatModalOptions(currentCatId) {
       const listEl = document.getElementById('modal-cat-list');
       listEl.innerHTML = '';
 
       const noneBtn = document.createElement('button');
-      noneBtn.className = `modal-option ${!track?.categoryId ? 'selected' : ''}`;
+      noneBtn.className = `modal-option ${currentCatId === null ? 'selected' : ''}`;
       noneBtn.textContent = 'Không thuộc mục riêng (Chỉ ở Tất cả)';
-      noneBtn.onclick = () => assignTrackToCategory(null);
+      noneBtn.onclick = () => assignTracksToCategory(null);
       listEl.appendChild(noneBtn);
 
       categories.forEach(cat => {
         const opt = document.createElement('button');
-        opt.className = `modal-option ${track?.categoryId === cat.id ? 'selected' : ''}`;
+        opt.className = `modal-option ${currentCatId === cat.id ? 'selected' : ''}`;
         opt.textContent = `📁 ${cat.name}`;
-        opt.onclick = () => assignTrackToCategory(cat.id);
+        opt.onclick = () => assignTracksToCategory(cat.id);
         listEl.appendChild(opt);
       });
-
-      document.getElementById('cat-modal').classList.add('open');
     }
 
-    async function assignTrackToCategory(catId) {
-      if (assigningTrackId === null) return;
-      const track = allTracks.find(t => t.id === assigningTrackId);
-      if (track) {
-        track.categoryId = catId;
-        await dbAction(STORE_TRACKS, 'readwrite', s => s.put(track));
-        await renderPlaylist();
+    async function assignTracksToCategory(catId) {
+      if (assigningTrackIds.length === 0) return;
+      for (const id of assigningTrackIds) {
+        const track = allTracks.find(t => t.id === id);
+        if (track) {
+          track.categoryId = catId;
+          await dbAction(STORE_TRACKS, 'readwrite', s => s.put(track));
+        }
+      }
+      const count = assigningTrackIds.length;
+      assigningTrackIds = [];
+      if (isSelectMode) {
+        selectedIds.clear();
+        toggleSelectMode(false);
+        setStatus(`✅ Đã chuyển ${count} bài hát vào mục mới.`);
       }
       closeModal('cat-modal');
+      await renderPlaylist();
     }
 
-    // ================= 3. LẤY NHẠC TIKTOK & NHẬP FILE MÁY =================
+    // ================= 3. CHẾ ĐỘ CHỌN NHIỀU (MULTI-SELECT) =================
+    let isSelectMode = false;
+    let selectedIds = new Set();
+
+    function toggleSelectMode(forceState) {
+      isSelectMode = typeof forceState === 'boolean' ? forceState : !isSelectMode;
+      selectedIds.clear();
+      const btn = document.getElementById('btn-select-mode');
+      const bar = document.getElementById('batch-bar');
+
+      btn.classList.toggle('active-select', isSelectMode);
+      btn.textContent = isSelectMode ? '✖ Hủy' : '☑️ Chọn';
+      bar.classList.toggle('open', isSelectMode);
+      updateBatchUI();
+      renderPlaylist();
+    }
+
+    function toggleTrackSelection(id) {
+      if (selectedIds.has(id)) selectedIds.delete(id);
+      else selectedIds.add(id);
+      updateBatchUI();
+      renderPlaylist();
+    }
+
+    function toggleSelectAll() {
+      if (visibleTracks.length === 0) return;
+      const allSelected = visibleTracks.every(t => selectedIds.has(t.id));
+      if (allSelected) {
+        visibleTracks.forEach(t => selectedIds.delete(t.id));
+      } else {
+        visibleTracks.forEach(t => selectedIds.add(t.id));
+      }
+      updateBatchUI();
+      renderPlaylist();
+    }
+
+    function updateBatchUI() {
+      const count = selectedIds.size;
+      document.getElementById('selected-count').textContent = `Đã chọn: ${count}`;
+      document.getElementById('btn-batch-move').disabled = count === 0;
+      document.getElementById('btn-batch-dl').disabled = count === 0;
+      document.getElementById('btn-batch-del').disabled = count === 0;
+
+      const allSelected = visibleTracks.length > 0 && visibleTracks.every(t => selectedIds.has(t.id));
+      document.getElementById('btn-select-all').textContent = allSelected ? 'Bỏ chọn hết' : 'Chọn tất cả';
+    }
+
+    async function batchDeleteTracks() {
+      const count = selectedIds.size;
+      if (count === 0) return;
+      if (!confirm(`Bạn chắc chắn muốn xóa vĩnh viễn ${count} bài hát đã chọn?`)) return;
+
+      for (const id of selectedIds) {
+        await dbAction(STORE_TRACKS, 'readwrite', s => s.delete(id));
+        if (id === currentTrackId) {
+          audio.pause();
+          audio.src = '';
+          currentTrackId = null;
+          clearAB();
+          document.getElementById('now-playing').textContent = 'Chưa chọn bài hát';
+          playerState.textContent = 'Sẵn sàng phát nền';
+          vinylDisc.classList.remove('spinning');
+        }
+      }
+      selectedIds.clear();
+      toggleSelectMode(false);
+      setStatus(`🗑 Đã xóa ${count} bài hát.`);
+      await renderPlaylist();
+    }
+
+    async function batchDownloadTracks() {
+      const ids = Array.from(selectedIds);
+      if (ids.length === 0) return;
+      setStatus(`⬇️ Đang tải xuống ${ids.length} tệp âm thanh...`);
+
+      for (let i = 0; i < ids.length; i++) {
+        downloadTrack(ids[i]);
+        // Giãn cách 350ms giữa mỗi tệp để trình duyệt không chặn tải nhiều file cùng lúc
+        await new Promise(r => setTimeout(r, 350));
+      }
+      toggleSelectMode(false);
+      setStatus(`✅ Đã gửi lệnh tải ${ids.length} tệp MP3 về máy!`);
+    }
+
+    // ================= 4. LẤY NHẠC TIKTOK & NHẬP FILE MÁY =================
     const statusEl = document.getElementById('status');
     const urlInput = document.getElementById('tiktok-url');
     const fetchBtn = document.getElementById('btn-fetch');
@@ -1006,7 +1189,7 @@
       await renderPlaylist();
     }
 
-    // ================= 4. TRÌNH PHÁT, TÌM KIẾM, SẮP XẾP =================
+    // ================= 5. TRÌNH PHÁT, TÌM KIẾM, SẮP XẾP =================
     let allTracks = [];
     let visibleTracks = [];
     let currentTrackId = null;
@@ -1084,6 +1267,8 @@
       else if (sortBy === 'az') filtered.sort((a, b) => (a.title || '').localeCompare(b.title || '', 'vi'));
 
       visibleTracks = filtered;
+      if (isSelectMode) updateBatchUI();
+
       document.getElementById('track-count').textContent = `${visibleTracks.length} bài`;
       const listEl = document.getElementById('playlist');
       listEl.innerHTML = '';
@@ -1096,32 +1281,45 @@
       visibleTracks.forEach((t) => {
         const isCurrent = t.id === currentTrackId;
         const isPlaying = isCurrent && !audio.paused;
+        const isSelected = isSelectMode && selectedIds.has(t.id);
+
         const div = document.createElement('div');
-        div.className = `track-item ${isCurrent ? 'active' : ''} ${isPlaying ? 'is-playing' : ''}`;
+        div.className = `track-item ${isCurrent ? 'active' : ''} ${isPlaying ? 'is-playing' : ''} ${isSelected ? 'selected-item' : ''}`;
         const defaultCover = 'https://cdn-icons-png.flaticon.com/512/3046/3046121.png';
         const catObj = categories.find(c => c.id === t.categoryId);
         const badgeHtml = (selectedCatId === 'all' && catObj)
           ? `<span class="track-badge">${catObj.name}</span>`
           : '';
 
+        const checkboxHtml = isSelectMode
+          ? `<div class="select-check ${isSelected ? 'checked' : ''}" onclick="toggleTrackSelection(${t.id})">${isSelected ? '✓' : ''}</div>`
+          : '';
+
+        const actionsHtml = isSelectMode
+          ? ''
+          : `<div class="track-actions">
+              <button class="btn-icon" onclick="downloadTrack(${t.id})" title="Tải file MP3">⬇️</button>
+              <button class="btn-icon" onclick="openCatModal(${t.id})" title="Chuyển mục">📁</button>
+              <button class="btn-icon" onclick="renameTrack(${t.id})" title="Đổi tên">✏️</button>
+              <button class="btn-icon btn-del" onclick="removeTrack(${t.id})" title="Xóa">🗑</button>
+            </div>`;
+
+        const rowClickAction = isSelectMode ? `toggleTrackSelection(${t.id})` : `playTrackById(${t.id})`;
+
         div.innerHTML = `
-          <div class="cover-wrap" onclick="playTrackById(${t.id})">
+          ${checkboxHtml}
+          <div class="cover-wrap" onclick="${rowClickAction}">
             <img class="track-cover" src="${t.cover || defaultCover}" onerror="this.src='${defaultCover}'">
             <div class="eq-bars"><span></span><span></span><span></span></div>
           </div>
-          <div class="track-info" onclick="playTrackById(${t.id})">
+          <div class="track-info" onclick="${rowClickAction}">
             <div class="track-title">${t.title}</div>
             <div class="track-meta">
               <span class="track-author">${t.author}</span>
               ${badgeHtml}
             </div>
           </div>
-          <div class="track-actions">
-            <button class="btn-icon" onclick="downloadTrack(${t.id})" title="Tải file MP3">⬇️</button>
-            <button class="btn-icon" onclick="openCatModal(${t.id})" title="Chuyển mục">📁</button>
-            <button class="btn-icon" onclick="renameTrack(${t.id})" title="Đổi tên">✏️</button>
-            <button class="btn-icon btn-del" onclick="removeTrack(${t.id})" title="Xóa">🗑</button>
-          </div>
+          ${actionsHtml}
         `;
         listEl.appendChild(div);
       });
@@ -1231,7 +1429,7 @@
       if (loopMode === 'all') nextTrack();
     });
 
-    // ================= 5. CẮT ĐOẠN A-B & HIỆU ỨNG ÂM THANH (SPEED / REVERB) =================
+    // ================= 6. CẮT ĐOẠN A-B & HIỆU ỨNG ÂM THANH =================
     let pointA = null;
     let pointB = null;
     let preservePitch = true;
@@ -1283,7 +1481,6 @@
 
     audio.addEventListener('timeupdate', () => {
       if (!audio.duration) return;
-      // Kiểm tra lặp đoạn A-B
       if (pointA !== null && pointB !== null && audio.currentTime >= pointB) {
         audio.currentTime = pointA;
       }
@@ -1317,7 +1514,6 @@
       audioCtx = new AudioContext();
       const source = audioCtx.createMediaElementSource(audio);
 
-      // Tạo xung vang Reverb (Impulse Response 2.2 giây)
       const sampleRate = audioCtx.sampleRate;
       const length = sampleRate * 2.2;
       const impulse = audioCtx.createBuffer(2, length, sampleRate);
@@ -1353,7 +1549,6 @@
       document.getElementById('btn-reverb').classList.toggle('on', isReverbOn);
     }
 
-    // Xuất đoạn cắt A-B thành file WAV không nén cho CapCut
     async function exportTrimmedAudio() {
       if (currentTrackId === null) return alert('Hãy chọn một bài hát trước!');
       const track = allTracks.find(t => t.id === currentTrackId);
@@ -1412,10 +1607,10 @@
       function setUint16(data) { view.setUint16(pos, data, true); pos += 2; }
       function setUint32(data) { view.setUint32(pos, data, true); pos += 4; }
 
-      setUint32(0x46464952); // "RIFF"
+      setUint32(0x46464952);
       setUint32(length - 8);
-      setUint32(0x45564157); // "WAVE"
-      setUint32(0x20746d66); // "fmt "
+      setUint32(0x45564157);
+      setUint32(0x20746d66);
       setUint32(16);
       setUint16(1);
       setUint16(numOfChan);
@@ -1423,7 +1618,7 @@
       setUint32(buffer.sampleRate * 2 * numOfChan);
       setUint16(numOfChan * 2);
       setUint16(16);
-      setUint32(0x61746164); // "data"
+      setUint32(0x61746164);
       setUint32(length - pos - 4);
 
       for (let i = 0; i < buffer.numberOfChannels; i++) channels.push(buffer.getChannelData(i));
@@ -1440,7 +1635,7 @@
       return new Blob([out], { type: 'audio/wav' });
     }
 
-    // ================= 6. HẸN GIỜ TẮT NHẠC (SLEEP TIMER) =================
+    // ================= 7. HẸN GIỜ TẮT NHẠC (SLEEP TIMER) =================
     let timerInterval = null;
     let timerEndTime = null;
 
@@ -1484,7 +1679,6 @@
           return;
         }
 
-        // Giảm dần âm lượng êm ái trong 10 giây cuối
         if (remainMs <= 10000 && !audio.paused) {
           audio.volume = Math.max(0.05, remainMs / 10000);
         }
@@ -1496,7 +1690,7 @@
       }, 500);
     }
 
-    // ================= 7. SAO LƯU & KHÔI PHỤC (BACKUP / RESTORE) =================
+    // ================= 8. SAO LƯU & KHÔI PHỤC (BACKUP / RESTORE) =================
     function openBackupModal() {
       document.getElementById('backup-modal').classList.add('open');
     }
@@ -1590,7 +1784,7 @@
       }
     }
 
-    // ================= 8. TIỆN ÍCH & CHIA SẺ TỪ TIKTOK =================
+    // ================= 9. TIỆN ÍCH & CHIA SẺ TỪ TIKTOK =================
     function formatTime(sec) {
       const m = Math.floor(sec / 60);
       const s = Math.floor(sec % 60);
