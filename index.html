@@ -872,6 +872,13 @@
           <span class="fx-label">⚖️ Cân bằng âm lượng:</span>
           <div class="fx-btns">
             <button class="fx-btn on" id="btn-norm" onclick="toggleNormalizer()">Tự động (Bật)</button>
+            <button class="fx-btn" id="btn-bass" onclick="toggleBassBoost()">🔊 Tăng Bass</button>
+          </div>
+        </div>
+        <div class="fx-row">
+          <span class="fx-label">📳 Cảm biến:</span>
+          <div class="fx-btns">
+            <button class="fx-btn" id="btn-shake" onclick="toggleShakeSkip()">Lắc đổi bài (Tắt)</button>
           </div>
         </div>
       </div>
@@ -1588,7 +1595,9 @@
     let audioCtx = null;
     let analyserNode = null;
     let compressorNode = null;
+    let bassFilter = null;
     let isNormOn = true;
+    let isBassOn = false;
 
     function toggleFxDrawer() {
       const drawer = document.getElementById('fx-drawer');
@@ -1665,17 +1674,23 @@
       document.getElementById('btn-pitch').classList.toggle('on', preservePitch);
     }
 
-  function initAudioGraph() {
+ function initAudioGraph() {
       if (audioCtx) return;
       const AudioContext = window.AudioContext || window.webkitAudioContext;
       audioCtx = new AudioContext();
       const source = audioCtx.createMediaElementSource(audio);
 
+      // Bộ lọc Tăng Bass (Lowshelf 120Hz)
+      bassFilter = audioCtx.createBiquadFilter();
+      bassFilter.type = 'lowshelf';
+      bassFilter.frequency.value = 120;
+      bassFilter.gain.value = isBassOn ? 8 : 0;
+
       // Bộ nén động chuẩn hóa âm lượng giữa các bài to/nhỏ
       compressorNode = audioCtx.createDynamicsCompressor();
-      compressorNode.threshold.value = -22; // Ngưỡng bắt đầu nén (dB)
+      compressorNode.threshold.value = isNormOn ? -22 : 0;
       compressorNode.knee.value = 18;
-      compressorNode.ratio.value = 6;       // Tỷ lệ nén 6:1 giúp tiếng nhỏ nổi lên, tiếng lớn không bị vỡ
+      compressorNode.ratio.value = isNormOn ? 6 : 1;
       compressorNode.attack.value = 0.005;
       compressorNode.release.value = 0.25;
 
@@ -1683,7 +1698,8 @@
       analyserNode.fftSize = 256;
       analyserNode.smoothingTimeConstant = 0.82;
 
-      source.connect(compressorNode);
+      source.connect(bassFilter);
+      bassFilter.connect(compressorNode);
       compressorNode.connect(analyserNode);
       analyserNode.connect(audioCtx.destination);
 
@@ -1694,7 +1710,7 @@
       isNormOn = !isNormOn;
       const btn = document.getElementById('btn-norm');
       btn.classList.toggle('on', isNormOn);
-      btn.textContent = isNormOn ? 'Tự động (Bật)' : 'Đã tắt';
+      btn.textContent = isNormOn ? '⚖️ Cân bằng (Bật)' : '⚖️ Cân bằng (Tắt)';
 
       if (compressorNode) {
         compressorNode.ratio.value = isNormOn ? 6 : 1;
@@ -1702,6 +1718,16 @@
       }
     }
 
+    function toggleBassBoost() {
+      isBassOn = !isBassOn;
+      const btn = document.getElementById('btn-bass');
+      btn.classList.toggle('on', isBassOn);
+      btn.textContent = isBassOn ? '🔊 Tăng Bass (Bật)' : '🔊 Tăng Bass';
+
+      if (bassFilter && audioCtx) {
+        bassFilter.gain.setTargetAtTime(isBassOn ? 8 : 0, audioCtx.currentTime, 0.05);
+      }
+    }
     function startVisualizerLoop() {
       const canvas = document.getElementById('visualizer');
       if (!canvas) return;
@@ -2036,7 +2062,112 @@
       }
     }
 
-   function restoreLastPlayback() {
+// ================= HẸN GIỜ TẮT NHỎ DẦN ÂM LƯỢNG (SMART SLEEP FADE) =================
+    let sleepTimerId = null;
+    let sleepEndTime = null;
+    let originalVolume = 1;
+
+    function toggleSleepTimer() {
+      const steps = [0, 15, 30, 45, 60];
+      let currentMin = sleepEndTime ? Math.ceil((sleepEndTime - Date.now()) / 60000) : 0;
+      let nextMin = steps.find(m => m > currentMin) || 0;
+
+      if (sleepTimerId) {
+        clearInterval(sleepTimerId);
+        sleepTimerId = null;
+        sleepEndTime = null;
+      }
+      audio.volume = originalVolume;
+
+      if (nextMin === 0) {
+        updateSleepBadge();
+        setStatus('⏰ Đã tắt hẹn giờ ngủ');
+        return;
+      }
+
+      originalVolume = audio.volume || 1;
+      sleepEndTime = Date.now() + nextMin * 60000;
+      updateSleepBadge();
+      setStatus(`⏰ Tự giảm âm & tắt sau ${nextMin} phút`);
+
+      sleepTimerId = setInterval(() => {
+        const leftMs = sleepEndTime - Date.now();
+        if (leftMs <= 0) {
+          clearInterval(sleepTimerId);
+          sleepTimerId = null;
+          sleepEndTime = null;
+          audio.pause();
+          audio.volume = originalVolume;
+          updateSleepBadge();
+          setStatus('💤 Đã hết giờ hẹn, nhạc đã tắt êm ái!');
+        } else {
+          if (leftMs <= 30000) {
+            audio.volume = Math.max(0.02, originalVolume * (leftMs / 30000));
+          }
+          updateSleepBadge();
+        }
+      }, 1000);
+    }
+
+    function updateSleepBadge() {
+      const btn = document.getElementById('btn-sleep');
+      if (!btn) return;
+      if (!sleepEndTime) {
+        btn.classList.remove('active');
+        btn.textContent = '⏰ Hẹn giờ';
+      } else {
+        const leftSec = Math.max(0, Math.ceil((sleepEndTime - Date.now()) / 1000));
+        const m = Math.floor(leftSec / 60);
+        const s = String(leftSec % 60).padStart(2, '0');
+        btn.classList.add('active');
+        btn.textContent = `⏰ ${m}:${s}`;
+      }
+    }
+
+    // ================= LẮC ĐIỆN THOẠI ĐỂ CHUYỂN BÀI (SHAKE TO SKIP) =================
+    let isShakeEnabled = false;
+    let lastShakeTime = 0;
+    let lastX = null, lastY = null, lastZ = null;
+
+    async function toggleShakeSkip() {
+      if (!isShakeEnabled && typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+        try {
+          const perm = await DeviceMotionEvent.requestPermission();
+          if (perm !== 'granted') {
+            setStatus('⚠️ Trình duyệt từ chối quyền cảm biến chuyển động', true);
+            return;
+          }
+        } catch (e) {}
+      }
+
+      isShakeEnabled = !isShakeEnabled;
+      const btn = document.getElementById('btn-shake');
+      btn.classList.toggle('on', isShakeEnabled);
+      btn.textContent = isShakeEnabled ? 'Lắc đổi bài (Bật)' : 'Lắc đổi bài (Tắt)';
+      setStatus(isShakeEnabled ? '📳 Đã bật: Lắc cổ tay để qua bài tiếp theo' : '📴 Đã tắt cảm biến lắc đổi bài');
+    }
+
+    window.addEventListener('devicemotion', (e) => {
+      if (!isShakeEnabled || audio.paused) return;
+      const acc = e.accelerationIncludingGravity;
+      if (!acc || acc.x === null) return;
+
+      if (lastX !== null) {
+        const delta = Math.abs(acc.x - lastX) + Math.abs(acc.y - lastY) + Math.abs(acc.z - lastZ);
+        const now = Date.now();
+        if (delta > 32 && now - lastShakeTime > 1200) {
+          lastShakeTime = now;
+          if (navigator.vibrate) navigator.vibrate(60);
+          nextTrack();
+          setStatus('⏭ Đã chuyển bài bằng thao tác lắc');
+        }
+      }
+      lastX = acc.x;
+      lastY = acc.y;
+      lastZ = acc.z;
+    });
+    
+    function restoreLastPlayback() {
       try {
         const saved = JSON.parse(localStorage.getItem('tt_resume_state'));
         if (!saved || !saved.trackId) return;
