@@ -909,29 +909,32 @@
     </div>
   </div>
 
-  <!-- MODAL CÀI ĐẶT HỆ THỐNG -->
+ <!-- MODAL CÀI ĐẶT HỆ THỐNG -->
   <div class="modal-backdrop" id="settings-modal" onclick="if(event.target===this) closeSettingsModal()">
     <div class="modal-box">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
         <h3 style="margin:0; font-size:1.05rem;">⚙️ Cài đặt hệ thống</h3>
         <button class="btn-icon" onclick="closeSettingsModal()" style="font-size:1.1rem;">✕</button>
       </div>
-      <div class="fx-row" style="padding:10px 0; border-bottom:1px solid var(--border);">
+
+      <div class="fx-row" style="padding:10px 0; border-bottom:1px solid rgba(255,255,255,0.08);">
         <span class="fx-label">⚖️ Cân bằng âm lượng:</span>
         <div class="fx-btns">
-          <button class="fx-btn on" id="btn-norm" onclick="toggleNormalizer()">Tự động (Bật)</button>
+          <button class="fx-btn on" id="btn-norm" onclick="toggleNormalizer()" style="width:68px; text-align:center;">Bật</button>
         </div>
       </div>
-      <div class="fx-row" style="padding:10px 0; border-bottom:1px solid var(--border);">
+
+      <div class="fx-row" style="padding:10px 0; border-bottom:1px solid rgba(255,255,255,0.08);">
         <span class="fx-label">🔊 Tăng Bass (120Hz):</span>
         <div class="fx-btns">
-          <button class="fx-btn" id="btn-bass" onclick="toggleBassBoost()">Tắt</button>
+          <button class="fx-btn" id="btn-bass" onclick="toggleBassBoost()" style="width:68px; text-align:center;">Tắt</button>
         </div>
       </div>
+
       <div class="fx-row" style="padding:10px 0;">
-        <span class="fx-label">📳 Cảm biến lắc đổi bài:</span>
+        <span class="fx-label">📳 Lắc máy đổi bài:</span>
         <div class="fx-btns">
-          <button class="fx-btn" id="btn-shake" onclick="toggleShakeSkip()">Tắt</button>
+          <button class="fx-btn" id="btn-shake" onclick="toggleShakeSkip()" style="width:68px; text-align:center;">Tắt</button>
         </div>
       </div>
     </div>
@@ -1613,8 +1616,9 @@
     let analyserNode = null;
     let compressorNode = null;
     let bassFilter = null;
-    let isNormOn = true;
-    let isBassOn = false;
+    let isNormOn = localStorage.getItem('tt_norm_on') !== 'false';
+    let isBassOn = localStorage.getItem('tt_bass_on') === 'true';
+    let isShakeEnabled = localStorage.getItem('tt_shake_on') === 'true';
 
     function toggleFxDrawer() {
       const drawer = document.getElementById('fx-drawer');
@@ -1730,26 +1734,43 @@ function openSettingsModal() {
       document.getElementById('settings-modal').classList.remove('open');
     }
     
-    function toggleNormalizer() {
+   function toggleNormalizer() {
       isNormOn = !isNormOn;
-      const btn = document.getElementById('btn-norm');
-      btn.classList.toggle('on', isNormOn);
-      btn.textContent = isNormOn ? 'Tự động (Bật)' : 'Đã tắt';
+      localStorage.setItem('tt_norm_on', isNormOn);
+      updateSettingsUI();
 
       if (compressorNode) {
         compressorNode.ratio.value = isNormOn ? 6 : 1;
         compressorNode.threshold.value = isNormOn ? -22 : 0;
       }
     }
-    
-   function toggleBassBoost() {
+
+    function toggleBassBoost() {
       isBassOn = !isBassOn;
-      const btn = document.getElementById('btn-bass');
-      btn.classList.toggle('on', isBassOn);
-      btn.textContent = isBassOn ? 'Đang bật (+8dB)' : 'Tắt';
+      localStorage.setItem('tt_bass_on', isBassOn);
+      updateSettingsUI();
 
       if (bassFilter && audioCtx) {
         bassFilter.gain.setTargetAtTime(isBassOn ? 8 : 0, audioCtx.currentTime, 0.05);
+      }
+    }
+
+ function updateSettingsUI() {
+      const btnNorm = document.getElementById('btn-norm');
+      const btnBass = document.getElementById('btn-bass');
+      const btnShake = document.getElementById('btn-shake');
+
+      if (btnNorm) {
+        btnNorm.classList.toggle('on', isNormOn);
+        btnNorm.textContent = isNormOn ? 'Bật' : 'Tắt';
+      }
+      if (btnBass) {
+        btnBass.classList.toggle('on', isBassOn);
+        btnBass.textContent = isBassOn ? 'Bật' : 'Tắt';
+      }
+      if (btnShake) {
+        btnShake.classList.toggle('on', isShakeEnabled);
+        btnShake.textContent = isShakeEnabled ? 'Bật' : 'Tắt';
       }
     }
     
@@ -2088,7 +2109,6 @@ function openSettingsModal() {
     }
 
     // ================= LẮC ĐIỆN THOẠI ĐỂ CHUYỂN BÀI (SHAKE TO SKIP) =================
-    let isShakeEnabled = false;
     let lastShakeTime = 0;
     let lastX = null, lastY = null, lastZ = null;
 
@@ -2096,12 +2116,14 @@ function openSettingsModal() {
       if (!isShakeEnabled && typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
         try {
           const perm = await DeviceMotionEvent.requestPermission();
-          if (perm !== 'granted') {
-            setStatus('⚠️ Trình duyệt từ chối quyền cảm biến chuyển động', true);
-            return;
-          }
+          if (perm !== 'granted') return;
         } catch (e) {}
       }
+
+      isShakeEnabled = !isShakeEnabled;
+      localStorage.setItem('tt_shake_on', isShakeEnabled);
+      updateSettingsUI();
+    }
 
       isShakeEnabled = !isShakeEnabled;
       const btn = document.getElementById('btn-shake');
@@ -2159,7 +2181,7 @@ function openSettingsModal() {
         renderPlaylist();
       } catch (e) {}
     }
-
+    updateSettingsUI();
     initDB()
       .then(async () => {
         await requestPersistentStorage();
