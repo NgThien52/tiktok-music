@@ -297,13 +297,13 @@
     .track-actions {
       display: flex;
       align-items: center;
-      gap: 2px;
+      gap: 1px;
     }
     .btn-icon {
       background: transparent;
       color: var(--muted);
-      padding: 6px;
-      font-size: 0.92rem;
+      padding: 5px;
+      font-size: 0.9rem;
       border-radius: 8px;
     }
     .btn-icon:hover { background: rgba(255, 255, 255, 0.08); color: var(--text); }
@@ -757,7 +757,6 @@
       if (!urlMatch) return setStatus('Link không hợp lệ!', true);
       let targetUrl = urlMatch[0];
 
-      // Tự động chuyển đổi link nhúng <iframe> (/player/v1/ID) sang link video chuẩn
       const iframeMatch = targetUrl.match(/\/player\/v1\/(\d{15,25})/);
       if (iframeMatch) {
         targetUrl = `https://www.tiktok.com/@tiktok/video/${iframeMatch[1]}`;
@@ -901,7 +900,7 @@
               ${badgeHtml}
             </div>
           </div>
-       <div class="track-actions">
+          <div class="track-actions">
             <button class="btn-icon" onclick="downloadTrack(${t.id})" title="Tải file MP3">⬇️</button>
             <button class="btn-icon" onclick="openCatModal(${t.id})" title="Chuyển mục">📁</button>
             <button class="btn-icon" onclick="renameTrack(${t.id})" title="Đổi tên">✏️</button>
@@ -933,7 +932,6 @@
 
       const url = URL.createObjectURL(track.blob);
       const a = document.createElement('a');
-      // Làm sạch ký tự đặc biệt trong tên bài hát để không bị lỗi tên file trên Android/Windows
       const safeName = track.title.replace(/[\\/:*?"<>|]/g, '_').trim() || `tiktok-audio-${id}`;
       a.href = url;
       a.download = `${safeName}.mp3`;
@@ -942,7 +940,7 @@
       document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
-    
+
     function playTrackById(id) {
       const track = allTracks.find(t => t.id === id);
       if (!track) return;
@@ -1054,21 +1052,26 @@
       }
     }
 
-    iinitDB().then(async () => {
+    function checkSharedIncoming() {
+      const params = new URLSearchParams(window.location.search);
+      const combined = [params.get('url'), params.get('text'), params.get('title')]
+        .filter(Boolean)
+        .join(' ');
+
+      if (combined) {
+        const match = combined.match(/https?:\/\/[^\s"'<>]+/);
+        urlInput.value = match ? match[0] : combined;
+        window.history.replaceState({}, document.title, window.location.pathname);
+        setTimeout(() => {
+          handleAddTrack();
+        }, 300);
+      }
+    }
+
+    initDB().then(async () => {
       await loadCategories();
       await renderPlaylist();
-
-      // Kiểm tra xem app có được mở thông qua nút "Chia sẻ" từ TikTok không
-      const params = new URLSearchParams(window.location.search);
-      const sharedContent = params.get('url') || params.get('text') || params.get('title');
-
-      if (sharedContent) {
-        urlInput.value = sharedContent;
-        // Xóa tham số trên thanh địa chỉ để tránh tải lại trùng lặp nếu refresh trang
-        window.history.replaceState({}, document.title, window.location.pathname);
-        // Tự động kích hoạt lấy nhạc ngay lập tức
-        handleAddTrack();
-      }
+      checkSharedIncoming();
     });
   </script>
 </body>
