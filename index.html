@@ -184,6 +184,26 @@
       throw new Error(lastErr?.message || 'Không thể kết nối máy chủ tải nhạc.');
     }
 
+  async function fetchWithFallback(targetUrl, isJson = true) {
+      const strategies = [
+        () => fetch(targetUrl),
+        () => fetch(`https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`),
+        () => fetch(`https://corsproxy.io/?${encodeURIComponent(targetUrl)}`)
+      ];
+
+      let lastErr;
+      for (const runFetch of strategies) {
+        try {
+          const res = await runFetch();
+          if (!res.ok) continue;
+          return isJson ? await res.json() : await res.blob();
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+      throw new Error(lastErr?.message || 'Không thể kết nối máy chủ tải nhạc.');
+    }
+
     async function handleAddTrack() {
       const rawUrl = urlInput.value.trim();
       if (!rawUrl) return setStatus('Vui lòng dán link TikTok!', true);
@@ -201,58 +221,42 @@
         let author = '';
         let cover = '';
 
-        // Bắt chính xác dãy số ID nằm cuối đường dẫn /music/...-7638642564115057424 (bất kể tiếng Việt, Nga, Anh)
+        // Bắt dãy số Music ID (15-25 chữ số) ở cuối đường dẫn /music/...-7697474093253004040
         const musicIdMatch = cleanUrl.match(/\/music\/[^?#]*?-(\d{15,25})/) || cleanUrl.match(/music_id=(\d+)/);
 
         if (musicIdMatch) {
           const musicId = musicIdMatch[1];
-          const musicJson = await fetchWithFallback(`https://www.tikwm.com/api/music/info?music_id=${musicId}`, true);
+          // Lấy thông tin nhạc gốc thông qua danh sách video dùng âm thanh này (ổn định hơn /music/info)
+          const postsJson = await fetchWithFallback(`https://www.tikwm.com/api/music/posts?music_id=${musicId}&count=1`, true);
 
-          if (musicJson.code !== 0 || !musicJson.data) {
-            throw new Error('Không lấy được thông tin từ link âm thanh này.');
+          if (postsJson.code === 0 && postsJson.data?.videos?.length > 0) {
+            const firstVideo = postsJson.data.videos[0];
+            const mInfo = firstVideo.music_info || {};
+            audioUrl = mInfo.play || firstVideo.music;
+            title = mInfo.title || `Nhạc gốc #${musicId.slice(-4)}`;
+            author = mInfo.author || firstVideo.author?.nickname || 'TikTok Original Sound';
+            cover = mInfo.cover || firstVideo.cover || '';
+          } else {
+            throw new Error('Không tìm thấy dữ liệu cho âm thanh này (có thể nhạc riêng tư hoặc bị gỡ).');
           }
-          const mData = musicJson.data;
-          audioUrl = mData.play;
-          title = mData.title || `Nhạc gốc #${musicId.slice(-4)}`;
-          author = mData.author || 'TikTok Original Sound';
-          cover = mData.cover || '';
         } else {
-          // Trường hợp link video hoặc link rút gọn vt.tiktok.com
+          // Link video thông thường hoặc link rút gọn vt.tiktok.com
           const json = await fetchWithFallback(`https://www.tikwm.com/api/?url=${encodeURIComponent(cleanUrl)}`, true);
 
           if (json.code === 0 && json.data) {
             const data = json.data;
-            audioUrl = data.music || data.play;
+            audioUrl = data.music_info?.play || data.music || data.play;
             title = data.music_info?.title || (data.title ? data.title.slice(0, 60) : `Nhạc TikTok #${Date.now().toString().slice(-4)}`);
             author = data.music_info?.author || data.author?.nickname || 'TikTok Creator';
             cover = data.music_info?.cover || data.cover || '';
           } else {
-            // Dự phòng: Giải mã link rút gọn vt.tiktok.com trỏ tới trang /music/
-            const resolveJson = await fetchWithFallback(`https://api.allorigins.win/get?url=${encodeURIComponent(cleanUrl)}`, true);
-            const finalUrl = resolveJson.status?.url || '';
-            const resolvedMusicMatch = finalUrl.match(/\/music\/[^?#]*?-(\d{15,25})/);
-
-            if (!resolvedMusicMatch) {
-              throw new Error(json.msg || 'Không lấy được dữ liệu từ link này.');
-            }
-
-            const musicId = resolvedMusicMatch[1];
-            const musicJson = await fetchWithFallback(`https://www.tikwm.com/api/music/info?music_id=${musicId}`, true);
-            if (musicJson.code !== 0 || !musicJson.data) throw new Error('Lỗi tải dữ liệu nhạc gốc.');
-
-            const mData = musicJson.data;
-            audioUrl = mData.play;
-            title = mData.title || `Nhạc gốc #${musicId.slice(-4)}`;
-            author = mData.author || 'TikTok Original Sound';
-            cover = mData.cover || '';
+            throw new Error(json.msg || 'Không lấy được dữ liệu từ link này.');
           }
         }
 
-        if (!audioUrl) throw new Error('Không tìm thấy file âm thanh.');
+        if (!audioUrl) throw new Error('Không tìm thấy luồng âm thanh.');
 
         setStatus('⬇️ Đang tải âm thanh về bộ nhớ máy...');
-
-        // Tải file âm thanh dưới dạng Blob bằng cơ chế xoay vòng vượt CORS
         const audioBlob = await fetchWithFallback(audioUrl, false);
 
         await saveTrackToDB({ title, author, cover, blob: audioBlob, createdAt: Date.now() });
