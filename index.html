@@ -881,11 +881,11 @@
     </div>
   </div>
   
-  <!-- Trình phát nhạc đáy màn hình -->
-  <div class="player-bar" id="player-bar">
+<!-- TRÌNH PHÁT NHẠC CỐ ĐỊNH DƯỚI ĐÁY -->
+  <div class="player-bar">
     <canvas id="visualizer"></canvas>
     <div class="player-inner">
-   <div class="fx-drawer" id="fx-drawer">
+      <div class="fx-drawer" id="fx-drawer">
         <div class="fx-row">
           <span class="fx-label">✂️ Lặp & Cắt đoạn A–B:</span>
           <div class="fx-btns">
@@ -902,6 +902,8 @@
             <button class="fx-btn" onclick="changeSpeed(1)">1x</button>
           </div>
         </div>
+      </div>
+
       <div class="player-top">
         <div class="vinyl-disc" id="vinyl-disc">
           <img id="vinyl-cover" src="https://cdn-icons-png.flaticon.com/512/3046/3046121.png" alt="cover">
@@ -909,37 +911,66 @@
         <div class="now-playing-info">
           <div class="now-playing" id="now-playing">Chưa chọn bài hát</div>
         </div>
-        <button class="btn-fx-toggle" id="btn-fx-toggle" onclick="toggleFxDrawer()" style="font-size:1rem; padding:5px 10px;">☰</button>
+        <button class="btn-fx-toggle" id="btn-fx-toggle" onclick="toggleFxDrawer()" title="Công cụ cắt đoạn & tốc độ">☰</button>
       </div>
 
       <div class="progress-wrap">
-        <span id="cur-time">0:00</span>
+        <span class="time-text" id="cur-time">0:00</span>
         <input type="range" id="seek-bar" value="0" min="0" max="100" step="0.1">
-        <span id="dur-time">0:00</span>
+        <span class="time-text" id="dur-time">0:00</span>
       </div>
 
-     <div class="controls">
+      <div class="controls">
         <button class="ctrl-btn" id="btn-shuffle" onclick="toggleShuffle()" title="Phát ngẫu nhiên">
-          <svg viewBox="0 0 24 24"><path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
         </button>
-        <button class="ctrl-btn nav-btn" onclick="prevTrack()" title="Bài trước">
-          <svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+        <button class="ctrl-btn" onclick="prevTrack()" title="Bài trước">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
         </button>
-        <button class="ctrl-btn play-main" id="btn-play" onclick="togglePlay()" title="Phát / Dừng">
-          <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+        <button class="ctrl-btn play-btn" id="btn-play" onclick="togglePlay()" title="Phát / Tạm dừng">
+          <svg id="icon-play" viewBox="0 0 24 24" width="26" height="26" fill="currentColor" style="margin-left:2px;"><path d="M8 5v14l11-7z"/></svg>
+          <svg id="icon-pause" viewBox="0 0 24 24" width="26" height="26" fill="currentColor" style="display:none;"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
         </button>
-        <button class="ctrl-btn nav-btn" onclick="nextTrack()" title="Bài tiếp">
-          <svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+        <button class="ctrl-btn" onclick="nextTrack()" title="Bài tiếp theo">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
         </button>
-        <button class="ctrl-btn active-mode" id="btn-loop" onclick="toggleLoopMode()" title="Lặp 1 bài">
-          <svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4zm-4-2V9h-1l-2 1v1h1.5v4H13z"/></svg>
+        <button class="ctrl-btn" id="btn-loop" onclick="toggleLoopMode()" title="Chế độ lặp">
+          <svg id="icon-loop-all" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+          <svg id="icon-loop-one" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:none;"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/><text x="12" y="15" font-size="8" font-weight="bold" text-anchor="middle" fill="currentColor" stroke="none">1</text></svg>
         </button>
       </div>
     </div>
   </div>
 
-  <audio id="audio" preload="auto" crossorigin="anonymous"></audio>
+  <!-- MODAL CÀI ĐẶT HỆ THỐNG -->
+  <div class="modal-backdrop" id="settings-modal" onclick="if(event.target===this) closeSettingsModal()">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <h3 style="margin:0; font-size:1.05rem;">⚙️ Cài đặt hệ thống</h3>
+        <button class="btn-icon" onclick="closeSettingsModal()" style="font-size:1.1rem;">✕</button>
+      </div>
+      <div class="fx-row" style="padding:10px 0; border-bottom:1px solid var(--border);">
+        <span class="fx-label">⚖️ Cân bằng âm lượng:</span>
+        <div class="fx-btns">
+          <button class="fx-btn on" id="btn-norm" onclick="toggleNormalizer()">Tự động (Bật)</button>
+        </div>
+      </div>
+      <div class="fx-row" style="padding:10px 0; border-bottom:1px solid var(--border);">
+        <span class="fx-label">🔊 Tăng Bass (120Hz):</span>
+        <div class="fx-btns">
+          <button class="fx-btn" id="btn-bass" onclick="toggleBassBoost()">Tắt</button>
+        </div>
+      </div>
+      <div class="fx-row" style="padding:10px 0;">
+        <span class="fx-label">📳 Cảm biến lắc đổi bài:</span>
+        <div class="fx-btns">
+          <button class="fx-btn" id="btn-shake" onclick="toggleShakeSkip()">Tắt</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
+  <audio id="audio-player" crossorigin="anonymous"></audio>
   <script>
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js');
