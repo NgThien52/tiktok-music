@@ -850,37 +850,6 @@
     </div>
   </div>
 
-<!-- MODAL CÀI ĐẶT HỆ THỐNG -->
-  <div class="modal-backdrop" id="settings-modal" onclick="if(event.target===this) closeSettingsModal()">
-    <div class="modal-box">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
-        <h3 style="margin:0; font-size:1.05rem;">⚙️ Cài đặt hệ thống</h3>
-        <button class="btn-icon" onclick="closeSettingsModal()" style="font-size:1.1rem;">✕</button>
-      </div>
-
-      <div class="fx-row" style="padding:10px 0; border-bottom:1px solid var(--border);">
-        <span class="fx-label">⚖️ Cân bằng âm lượng:</span>
-        <div class="fx-btns">
-          <button class="fx-btn on" id="btn-norm" onclick="toggleNormalizer()">Tự động (Bật)</button>
-        </div>
-      </div>
-
-      <div class="fx-row" style="padding:10px 0; border-bottom:1px solid var(--border);">
-        <span class="fx-label">🔊 Tăng Bass (120Hz):</span>
-        <div class="fx-btns">
-          <button class="fx-btn" id="btn-bass" onclick="toggleBassBoost()">Tắt</button>
-        </div>
-      </div>
-
-      <div class="fx-row" style="padding:10px 0;">
-        <span class="fx-label">📳 Cảm biến lắc đổi bài:</span>
-        <div class="fx-btns">
-          <button class="fx-btn" id="btn-shake" onclick="toggleShakeSkip()">Tắt</button>
-        </div>
-      </div>
-    </div>
-  </div>
-  
 <!-- TRÌNH PHÁT NHẠC CỐ ĐỊNH DƯỚI ĐÁY -->
   <div class="player-bar">
     <canvas id="visualizer"></canvas>
@@ -922,21 +891,19 @@
 
       <div class="controls">
         <button class="ctrl-btn" id="btn-shuffle" onclick="toggleShuffle()" title="Phát ngẫu nhiên">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+          <svg viewBox="0 0 24 24"><path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg>
         </button>
-        <button class="ctrl-btn" onclick="prevTrack()" title="Bài trước">
-          <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+        <button class="ctrl-btn nav-btn" onclick="prevTrack()" title="Bài trước">
+          <svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
         </button>
-        <button class="ctrl-btn play-btn" id="btn-play" onclick="togglePlay()" title="Phát / Tạm dừng">
-          <svg id="icon-play" viewBox="0 0 24 24" width="26" height="26" fill="currentColor" style="margin-left:2px;"><path d="M8 5v14l11-7z"/></svg>
-          <svg id="icon-pause" viewBox="0 0 24 24" width="26" height="26" fill="currentColor" style="display:none;"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+        <button class="ctrl-btn play-main" id="btn-play" onclick="togglePlay()" title="Phát / Tạm dừng">
+          <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
         </button>
-        <button class="ctrl-btn" onclick="nextTrack()" title="Bài tiếp theo">
-          <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+        <button class="ctrl-btn nav-btn" onclick="nextTrack()" title="Bài tiếp theo">
+          <svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
         </button>
-        <button class="ctrl-btn" id="btn-loop" onclick="toggleLoopMode()" title="Chế độ lặp">
-          <svg id="icon-loop-all" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
-          <svg id="icon-loop-one" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:none;"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/><text x="12" y="15" font-size="8" font-weight="bold" text-anchor="middle" fill="currentColor" stroke="none">1</text></svg>
+        <button class="ctrl-btn active-mode" id="btn-loop" onclick="toggleLoopMode()" title="Lặp 1 bài">
+          <svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4zm-4-2V9h-1l-2 1v1h1.5v4H13z"/></svg>
         </button>
       </div>
     </div>
@@ -1340,7 +1307,7 @@
     let loopMode = 'one';
     let isShuffle = false;
 
-    const audio = document.getElementById('audio');
+    const audio = document.getElementById('audio-player');
     const playBtn = document.getElementById('btn-play');
     const loopBtn = document.getElementById('btn-loop');
     const shuffleBtn = document.getElementById('btn-shuffle');
@@ -1767,24 +1734,25 @@ function openSettingsModal() {
       isNormOn = !isNormOn;
       const btn = document.getElementById('btn-norm');
       btn.classList.toggle('on', isNormOn);
-      btn.textContent = isNormOn ? '⚖️ Cân bằng (Bật)' : '⚖️ Cân bằng (Tắt)';
+      btn.textContent = isNormOn ? 'Tự động (Bật)' : 'Đã tắt';
 
       if (compressorNode) {
         compressorNode.ratio.value = isNormOn ? 6 : 1;
         compressorNode.threshold.value = isNormOn ? -22 : 0;
       }
     }
-
-    function toggleBassBoost() {
+    
+   function toggleBassBoost() {
       isBassOn = !isBassOn;
       const btn = document.getElementById('btn-bass');
       btn.classList.toggle('on', isBassOn);
-      btn.textContent = isBassOn ? '🔊 Tăng Bass (Bật)' : '🔊 Tăng Bass';
+      btn.textContent = isBassOn ? 'Đang bật (+8dB)' : 'Tắt';
 
       if (bassFilter && audioCtx) {
         bassFilter.gain.setTargetAtTime(isBassOn ? 8 : 0, audioCtx.currentTime, 0.05);
       }
     }
+    
     function startVisualizerLoop() {
       const canvas = document.getElementById('visualizer');
       if (!canvas) return;
@@ -1968,8 +1936,8 @@ function openSettingsModal() {
           return;
         }
 
-        if (remainMs <= 10000 && !audio.paused) {
-          audio.volume = Math.max(0.05, remainMs / 10000);
+        if (remainMs <= 30000 && !audio.paused) {
+          audio.volume = Math.max(0.02, remainMs / 30000);
         }
 
         const totalSec = Math.ceil(remainMs / 1000);
@@ -2119,74 +2087,12 @@ function openSettingsModal() {
       }
     }
 
-// ================= HẸN GIỜ TẮT NHỎ DẦN ÂM LƯỢNG (SMART SLEEP FADE) =================
-    let sleepTimerId = null;
-    let sleepEndTime = null;
-    let originalVolume = 1;
-
-    function toggleSleepTimer() {
-      const steps = [0, 15, 30, 45, 60];
-      let currentMin = sleepEndTime ? Math.ceil((sleepEndTime - Date.now()) / 60000) : 0;
-      let nextMin = steps.find(m => m > currentMin) || 0;
-
-      if (sleepTimerId) {
-        clearInterval(sleepTimerId);
-        sleepTimerId = null;
-        sleepEndTime = null;
-      }
-      audio.volume = originalVolume;
-
-      if (nextMin === 0) {
-        updateSleepBadge();
-        setStatus('⏰ Đã tắt hẹn giờ ngủ');
-        return;
-      }
-
-      originalVolume = audio.volume || 1;
-      sleepEndTime = Date.now() + nextMin * 60000;
-      updateSleepBadge();
-      setStatus(`⏰ Tự giảm âm & tắt sau ${nextMin} phút`);
-
-      sleepTimerId = setInterval(() => {
-        const leftMs = sleepEndTime - Date.now();
-        if (leftMs <= 0) {
-          clearInterval(sleepTimerId);
-          sleepTimerId = null;
-          sleepEndTime = null;
-          audio.pause();
-          audio.volume = originalVolume;
-          updateSleepBadge();
-          setStatus('💤 Đã hết giờ hẹn, nhạc đã tắt êm ái!');
-        } else {
-          if (leftMs <= 30000) {
-            audio.volume = Math.max(0.02, originalVolume * (leftMs / 30000));
-          }
-          updateSleepBadge();
-        }
-      }, 1000);
-    }
-
-    function updateSleepBadge() {
-      const btn = document.getElementById('btn-sleep');
-      if (!btn) return;
-      if (!sleepEndTime) {
-        btn.classList.remove('active');
-        btn.textContent = '⏰ Hẹn giờ';
-      } else {
-        const leftSec = Math.max(0, Math.ceil((sleepEndTime - Date.now()) / 1000));
-        const m = Math.floor(leftSec / 60);
-        const s = String(leftSec % 60).padStart(2, '0');
-        btn.classList.add('active');
-        btn.textContent = `⏰ ${m}:${s}`;
-      }
-    }
-
     // ================= LẮC ĐIỆN THOẠI ĐỂ CHUYỂN BÀI (SHAKE TO SKIP) =================
     let isShakeEnabled = false;
     let lastShakeTime = 0;
     let lastX = null, lastY = null, lastZ = null;
 
-    async function toggleShakeSkip() {
+   async function toggleShakeSkip() {
       if (!isShakeEnabled && typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
         try {
           const perm = await DeviceMotionEvent.requestPermission();
@@ -2200,7 +2106,7 @@ function openSettingsModal() {
       isShakeEnabled = !isShakeEnabled;
       const btn = document.getElementById('btn-shake');
       btn.classList.toggle('on', isShakeEnabled);
-      btn.textContent = isShakeEnabled ? 'Lắc đổi bài (Bật)' : 'Lắc đổi bài (Tắt)';
+      btn.textContent = isShakeEnabled ? 'Đang bật' : 'Tắt';
       setStatus(isShakeEnabled ? '📳 Đã bật: Lắc cổ tay để qua bài tiếp theo' : '📴 Đã tắt cảm biến lắc đổi bài');
     }
 
