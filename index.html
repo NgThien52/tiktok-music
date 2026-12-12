@@ -1054,9 +1054,21 @@
       }
     }
 
-    initDB().then(async () => {
+    iinitDB().then(async () => {
       await loadCategories();
       await renderPlaylist();
+
+      // Kiểm tra xem app có được mở thông qua nút "Chia sẻ" từ TikTok không
+      const params = new URLSearchParams(window.location.search);
+      const sharedContent = params.get('url') || params.get('text') || params.get('title');
+
+      if (sharedContent) {
+        urlInput.value = sharedContent;
+        // Xóa tham số trên thanh địa chỉ để tránh tải lại trùng lặp nếu refresh trang
+        window.history.replaceState({}, document.title, window.location.pathname);
+        // Tự động kích hoạt lấy nhạc ngay lập tức
+        handleAddTrack();
+      }
     });
   </script>
 </body>
