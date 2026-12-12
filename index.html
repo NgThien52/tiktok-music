@@ -49,7 +49,7 @@
       position: relative;
       z-index: 1;
       padding: 16px;
-      padding-bottom: 220px;
+      padding-bottom: 230px;
       max-width: 600px;
       margin: 0 auto;
     }
@@ -57,7 +57,7 @@
     .header {
       display: flex;
       align-items: center;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
     .header h1 {
       font-size: 1.25rem;
@@ -70,10 +70,11 @@
       gap: 8px;
     }
 
+    /* Khu vực nhập link */
     .input-group {
       display: flex;
       gap: 6px;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
       width: 100%;
     }
     input[type="text"] {
@@ -123,16 +124,70 @@
     #status {
       font-size: 0.82rem;
       color: var(--primary);
-      margin-bottom: 14px;
+      margin-bottom: 12px;
       min-height: 18px;
       padding-left: 2px;
     }
 
+    /* Thanh Mục nhạc (Categories / Folders) */
+    .category-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+      scrollbar-width: none;
+    }
+    .category-bar::-webkit-scrollbar { display: none; }
+
+    .cat-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 20px;
+      background: rgba(30, 41, 59, 0.8);
+      color: var(--muted);
+      font-size: 0.82rem;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      white-space: nowrap;
+    }
+    .cat-chip.active {
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
+      color: #090d16;
+      font-weight: 700;
+      border-color: transparent;
+      box-shadow: 0 2px 10px rgba(56, 189, 248, 0.3);
+    }
+    .cat-del {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.25);
+      color: inherit;
+      font-size: 0.75rem;
+      margin-left: 2px;
+    }
+    .btn-new-cat {
+      padding: 7px 12px;
+      border-radius: 20px;
+      background: transparent;
+      color: var(--primary);
+      border: 1px dashed rgba(56, 189, 248, 0.5);
+      font-size: 0.82rem;
+      white-space: nowrap;
+    }
+
+    /* Danh sách bài hát */
     .playlist-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       color: var(--muted);
       margin-bottom: 10px;
       text-transform: uppercase;
@@ -150,7 +205,7 @@
       border-radius: 14px;
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       border: 1px solid rgba(255, 255, 255, 0.06);
       transition: all 0.25s ease;
       animation: fadeSlideUp 0.3s ease forwards;
@@ -219,36 +274,110 @@
       color: var(--text);
     }
     .track-item.active .track-title { color: var(--primary); }
-    .track-author {
-      font-size: 0.78rem;
-      color: var(--muted);
+    .track-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
       margin-top: 3px;
+    }
+    .track-author {
+      font-size: 0.76rem;
+      color: var(--muted);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+    .track-badge {
+      font-size: 0.68rem;
+      padding: 1px 6px;
+      border-radius: 6px;
+      background: rgba(129, 140, 248, 0.18);
+      color: #a5b4fc;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .track-actions {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 2px;
     }
     .btn-icon {
       background: transparent;
       color: var(--muted);
       padding: 6px;
-      font-size: 0.95rem;
+      font-size: 0.92rem;
       border-radius: 8px;
     }
     .btn-icon:hover { background: rgba(255, 255, 255, 0.08); color: var(--text); }
     .btn-del:hover { color: var(--accent); }
 
+    /* Modal chọn mục nhạc */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #1e293b;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+      padding: 18px;
+      width: 100%;
+      max-width: 340px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+    }
+    .modal-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+      color: var(--text);
+    }
+    .modal-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 240px;
+      overflow-y: auto;
+      margin-bottom: 14px;
+    }
+    .modal-option {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.7);
+      color: var(--text);
+      text-align: left;
+      font-size: 0.9rem;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .modal-option.selected {
+      border-color: var(--primary);
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--primary);
+    }
+    .modal-close {
+      width: 100%;
+      padding: 10px;
+      border-radius: 10px;
+      background: #334155;
+      color: var(--text);
+      font-size: 0.88rem;
+    }
+
+    /* Trình phát nhạc dưới đáy */
     .player-bar {
       position: fixed;
       bottom: 0;
       left: 0;
       right: 0;
-      background: rgba(15, 23, 42, 0.88);
+      background: rgba(15, 23, 42, 0.9);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
       border-top: 1px solid rgba(255, 255, 255, 0.1);
@@ -337,27 +466,32 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
     }
     .ctrl-btn {
       background: rgba(51, 65, 85, 0.7);
       color: var(--text);
-      padding: 10px 14px;
+      padding: 10px 12px;
       border-radius: 50px;
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       border: 1px solid rgba(255, 255, 255, 0.06);
     }
     .ctrl-btn.play-main {
       background: linear-gradient(135deg, #38bdf8, #3b82f6);
       color: #090d16;
-      padding: 11px 26px;
-      font-size: 0.95rem;
+      padding: 11px 22px;
+      font-size: 0.92rem;
       box-shadow: 0 4px 15px rgba(56, 189, 248, 0.35);
     }
     .ctrl-btn.active-mode {
       background: linear-gradient(135deg, #f43f5e, #e11d48);
       color: white;
       box-shadow: 0 4px 12px rgba(244, 63, 94, 0.3);
+    }
+    .ctrl-btn.shuffle-on {
+      background: linear-gradient(135deg, #818cf8, #6366f1);
+      color: white;
+      box-shadow: 0 4px 12px rgba(129, 140, 248, 0.35);
     }
 
     .empty-state {
@@ -383,11 +517,23 @@
     </div>
     <div id="status"></div>
 
+    <!-- Thanh mục nhạc do người dùng tự tạo -->
+    <div class="category-bar" id="category-bar"></div>
+
     <div class="playlist-header">
-      <span>Danh sách phát Offline</span>
+      <span id="current-cat-label">Mục: Tất cả</span>
       <span id="track-count">0 bài</span>
     </div>
     <div class="playlist" id="playlist"></div>
+  </div>
+
+  <!-- Hộp thoại phân loại bài hát vào mục -->
+  <div class="modal-backdrop" id="cat-modal" onclick="closeCatModal(event)">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <div class="modal-title">Chọn mục cho bài hát</div>
+      <div class="modal-list" id="modal-cat-list"></div>
+      <button class="modal-close" onclick="closeCatModal()">Đóng</button>
+    </div>
   </div>
 
   <div class="player-bar">
@@ -410,6 +556,7 @@
 
       <div class="controls">
         <button class="ctrl-btn active-mode" id="btn-loop" onclick="toggleLoopMode()">🔁 Lặp 1 bài</button>
+        <button class="ctrl-btn" id="btn-shuffle" onclick="toggleShuffle()" title="Phát ngẫu nhiên">🔀</button>
         <button class="ctrl-btn" onclick="prevTrack()">⏮</button>
         <button class="ctrl-btn play-main" id="btn-play" onclick="togglePlay()">▶ Phát</button>
         <button class="ctrl-btn" onclick="nextTrack()">⏭</button>
@@ -424,17 +571,22 @@
       navigator.serviceWorker.register('./sw.js');
     }
 
+    // 1. Cơ sở dữ liệu Offline (IndexedDB v2 hỗ trợ thêm store categories)
     const DB_NAME = 'TikTokAudioDB';
-    const STORE_NAME = 'tracks';
+    const STORE_TRACKS = 'tracks';
+    const STORE_CATS = 'categories';
     let db;
 
     function initDB() {
       return new Promise((resolve, reject) => {
-        const req = indexedDB.open(DB_NAME, 1);
+        const req = indexedDB.open(DB_NAME, 2);
         req.onupgradeneeded = (e) => {
           const database = e.target.result;
-          if (!database.objectStoreNames.contains(STORE_NAME)) {
-            database.createObjectStore(STORE_NAME, { keyPath: 'id', autoIncrement: true });
+          if (!database.objectStoreNames.contains(STORE_TRACKS)) {
+            database.createObjectStore(STORE_TRACKS, { keyPath: 'id', autoIncrement: true });
+          }
+          if (!database.objectStoreNames.contains(STORE_CATS)) {
+            database.createObjectStore(STORE_CATS, { keyPath: 'id', autoIncrement: true });
           }
         };
         req.onsuccess = (e) => { db = e.target.result; resolve(db); };
@@ -442,42 +594,140 @@
       });
     }
 
-    function saveTrackToDB(track) {
+    function dbAction(storeName, mode, callback) {
       return new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE_NAME, 'readwrite');
-        const store = tx.objectStore(STORE_NAME);
-        const req = store.add(track);
+        const tx = db.transaction(storeName, mode);
+        const store = tx.objectStore(storeName);
+        const req = callback(store);
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => reject(req.error);
       });
     }
 
-    function updateTrackInDB(track) {
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE_NAME, 'readwrite');
-        const store = tx.objectStore(STORE_NAME);
-        const req = store.put(track);
-        req.onsuccess = () => resolve();
-        req.onerror = () => reject(req.error);
-      });
+    // 2. Quản lý Mục nhạc (Categories)
+    let categories = [];
+    let selectedCatId = 'all'; // 'all' hoặc id số của mục người dùng tạo
+    let assigningTrackId = null;
+
+    async function loadCategories() {
+      categories = await dbAction(STORE_CATS, 'readonly', s => s.getAll());
+      renderCategoryBar();
     }
 
-    function getAllTracksFromDB() {
-      return new Promise((resolve) => {
-        const tx = db.transaction(STORE_NAME, 'readonly');
-        const req = tx.objectStore(STORE_NAME).getAll();
-        req.onsuccess = () => resolve(req.result);
+    function renderCategoryBar() {
+      const bar = document.getElementById('category-bar');
+      bar.innerHTML = '';
+
+      // Tab mặc định: Tất cả
+      const allBtn = document.createElement('button');
+      allBtn.className = `cat-chip ${selectedCatId === 'all' ? 'active' : ''}`;
+      allBtn.textContent = 'Tất cả';
+      allBtn.onclick = () => selectCategory('all');
+      bar.appendChild(allBtn);
+
+      // Các mục do người dùng tự tạo
+      categories.forEach(cat => {
+        const chip = document.createElement('button');
+        chip.className = `cat-chip ${selectedCatId === cat.id ? 'active' : ''}`;
+        chip.innerHTML = `<span>${cat.name}</span><span class="cat-del" onclick="deleteCategory(event, ${cat.id})">×</span>`;
+        chip.onclick = () => selectCategory(cat.id);
+        bar.appendChild(chip);
       });
+
+      // Nút tạo mục mới
+      const addBtn = document.createElement('button');
+      addBtn.className = 'btn-new-cat';
+      addBtn.textContent = '+ Tạo mục';
+      addBtn.onclick = createCategory;
+      bar.appendChild(addBtn);
+
+      // Cập nhật tiêu đề mục hiện tại
+      const currentCatObj = categories.find(c => c.id === selectedCatId);
+      document.getElementById('current-cat-label').textContent = `Mục: ${currentCatObj ? currentCatObj.name : 'Tất cả'}`;
     }
 
-    function deleteTrackFromDB(id) {
-      return new Promise((resolve) => {
-        const tx = db.transaction(STORE_NAME, 'readwrite');
-        tx.objectStore(STORE_NAME).delete(id);
-        tx.oncomplete = () => resolve();
-      });
+    async function createCategory() {
+      const name = prompt('Nhập tên mục nhạc mới:');
+      if (!name || !name.trim()) return;
+      const newId = await dbAction(STORE_CATS, 'readwrite', s => s.add({ name: name.trim() }));
+      await loadCategories();
+      selectCategory(newId);
     }
 
+    async function deleteCategory(event, catId) {
+      event.stopPropagation();
+      if (!confirm('Xóa mục này? (Các bài nhạc bên trong vẫn được giữ lại ở mục Tất cả)')) return;
+      await dbAction(STORE_CATS, 'readwrite', s => s.delete(catId));
+      
+      // Gỡ liên kết mục khỏi các bài hát thuộc mục đã xóa
+      const all = await dbAction(STORE_TRACKS, 'readonly', s => s.getAll());
+      for (const t of all) {
+        if (t.categoryId === catId) {
+          t.categoryId = null;
+          await dbAction(STORE_TRACKS, 'readwrite', s => s.put(t));
+        }
+      }
+
+      if (selectedCatId === catId) selectedCatId = 'all';
+      await loadCategories();
+      await renderPlaylist();
+    }
+
+    function selectCategory(catId) {
+      selectedCatId = catId;
+      renderCategoryBar();
+      renderPlaylist();
+    }
+
+    // Modal gán bài hát vào mục
+    function openCatModal(trackId) {
+      assigningTrackId = trackId;
+      const track = allTracks.find(t => t.id === trackId);
+      const listEl = document.getElementById('modal-cat-list');
+      listEl.innerHTML = '';
+
+      // Tùy chọn bỏ khỏi mục riêng
+      const noneBtn = document.createElement('button');
+      noneBtn.className = `modal-option ${!track?.categoryId ? 'selected' : ''}`;
+      noneBtn.textContent = 'Không thuộc mục riêng (Chỉ ở Tất cả)';
+      noneBtn.onclick = () => assignTrackToCategory(null);
+      listEl.appendChild(noneBtn);
+
+      if (categories.length === 0) {
+        const hint = document.createElement('div');
+        hint.style.cssText = 'font-size:0.82rem; color:#94a3b8; padding:6px;';
+        hint.textContent = 'Bạn chưa tạo mục nào. Hãy bấm "+ Tạo mục" ở màn hình chính trước nhé.';
+        listEl.appendChild(hint);
+      } else {
+        categories.forEach(cat => {
+          const opt = document.createElement('button');
+          opt.className = `modal-option ${track?.categoryId === cat.id ? 'selected' : ''}`;
+          opt.textContent = `📁 ${cat.name}`;
+          opt.onclick = () => assignTrackToCategory(cat.id);
+          listEl.appendChild(opt);
+        });
+      }
+
+      document.getElementById('cat-modal').classList.add('open');
+    }
+
+    function closeCatModal() {
+      document.getElementById('cat-modal').classList.remove('open');
+      assigningTrackId = null;
+    }
+
+    async function assignTrackToCategory(catId) {
+      if (assigningTrackId === null) return;
+      const track = allTracks.find(t => t.id === assigningTrackId);
+      if (track) {
+        track.categoryId = catId;
+        await dbAction(STORE_TRACKS, 'readwrite', s => s.put(track));
+        await renderPlaylist();
+      }
+      closeCatModal();
+    }
+
+    // 3. Tải & Bóc tách âm thanh TikTok
     const statusEl = document.getElementById('status');
     const urlInput = document.getElementById('tiktok-url');
     const fetchBtn = document.getElementById('btn-fetch');
@@ -550,7 +800,11 @@
         setStatus('⬇️ Đang lưu nhạc vào bộ nhớ máy...');
         const audioBlob = await fetchTextOrJson(audioUrl, 'blob');
 
-        await saveTrackToDB({ title, author, cover, blob: audioBlob, createdAt: Date.now() });
+        // Tự động gán vào mục đang mở (nếu không phải tab Tất cả)
+        const targetCatId = selectedCatId === 'all' ? null : selectedCatId;
+        await dbAction(STORE_TRACKS, 'readwrite', s => s.add({
+          title, author, cover, blob: audioBlob, categoryId: targetCatId, createdAt: Date.now()
+        }));
 
         urlInput.value = '';
         setStatus(`✅ Đã thêm: ${title}`);
@@ -562,192 +816,18 @@
       }
     }
 
-    let tracks = [];
-    let currentIndex = -1;
+    // 4. Quản lý Danh sách phát, Lặp lại & Ngẫu nhiên (Shuffle)
+    let allTracks = [];
+    let visibleTracks = [];
+    let currentTrackId = null;
     let currentObjectUrl = null;
-    let loopMode = 'one';
+    let loopMode = 'one'; // 'one' | 'all'
+    let isShuffle = false;
 
     const audio = document.getElementById('audio');
     const playBtn = document.getElementById('btn-play');
     const loopBtn = document.getElementById('btn-loop');
+    const shuffleBtn = document.getElementById('btn-shuffle');
     const seekBar = document.getElementById('seek-bar');
     const vinylDisc = document.getElementById('vinyl-disc');
-    const vinylCover = document.getElementById('vinyl-cover');
-    const playerState = document.getElementById('player-state');
-
-    audio.loop = true;
-
-    function syncPlayUI(isPlaying) {
-      if (isPlaying) {
-        playBtn.textContent = '⏸ Dừng';
-        vinylDisc.classList.add('spinning');
-        playerState.textContent = 'Đang phát nhạc';
-      } else {
-        playBtn.textContent = '▶ Phát';
-        vinylDisc.classList.remove('spinning');
-        playerState.textContent = 'Đã tạm dừng';
-      }
-      renderPlaylist();
-    }
-
-    audio.addEventListener('play', () => syncPlayUI(true));
-    audio.addEventListener('pause', () => syncPlayUI(false));
-
-    function toggleLoopMode() {
-      if (loopMode === 'one') {
-        loopMode = 'all';
-        audio.loop = false;
-        loopBtn.textContent = '🔁 Lặp tất cả';
-        loopBtn.classList.remove('active-mode');
-      } else {
-        loopMode = 'one';
-        audio.loop = true;
-        loopBtn.textContent = '🔁 Lặp 1 bài';
-        loopBtn.classList.add('active-mode');
-      }
-    }
-
-    async function renderPlaylist() {
-      tracks = await getAllTracksFromDB();
-      document.getElementById('track-count').textContent = `${tracks.length} bài`;
-      const listEl = document.getElementById('playlist');
-      listEl.innerHTML = '';
-
-      if (tracks.length === 0) {
-        listEl.innerHTML = `<div class="empty-state">Chưa có bài nhạc nào.<br>Copy link video TikTok và bấm <b>Dán → Lấy nhạc</b> để lưu nghe offline!</div>`;
-        return;
-      }
-
-      tracks.forEach((t, index) => {
-        const isCurrent = index === currentIndex;
-        const isPlaying = isCurrent && !audio.paused;
-        const div = document.createElement('div');
-        div.className = `track-item ${isCurrent ? 'active' : ''} ${isPlaying ? 'is-playing' : ''}`;
-        const defaultCover = 'https://cdn-icons-png.flaticon.com/512/3046/3046121.png';
-
-        div.innerHTML = `
-          <div class="cover-wrap" onclick="playTrack(${index})">
-            <img class="track-cover" src="${t.cover || defaultCover}" onerror="this.src='${defaultCover}'">
-            <div class="eq-bars"><span></span><span></span><span></span></div>
-          </div>
-          <div class="track-info" onclick="playTrack(${index})">
-            <div class="track-title">${t.title}</div>
-            <div class="track-author">${t.author}</div>
-          </div>
-          <div class="track-actions">
-            <button class="btn-icon" onclick="renameTrack(${t.id})" title="Đổi tên">✏️</button>
-            <button class="btn-icon btn-del" onclick="removeTrack(${t.id}, ${index})" title="Xóa">🗑</button>
-          </div>
-        `;
-        listEl.appendChild(div);
-      });
-    }
-
-    async function renameTrack(id) {
-      const track = tracks.find(t => t.id === id);
-      if (!track) return;
-      const newTitle = prompt('Nhập tên mới cho bài hát:', track.title);
-      if (newTitle && newTitle.trim()) {
-        track.title = newTitle.trim();
-        await updateTrackInDB(track);
-        if (currentIndex !== -1 && tracks[currentIndex]?.id === id) {
-          document.getElementById('now-playing').textContent = track.title;
-          updateMediaSession(track);
-        }
-        renderPlaylist();
-      }
-    }
-
-    function playTrack(index) {
-      if (index < 0 || index >= tracks.length) return;
-      currentIndex = index;
-      const track = tracks[index];
-
-      if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
-      currentObjectUrl = URL.createObjectURL(track.blob);
-
-      audio.src = currentObjectUrl;
-      audio.play();
-      document.getElementById('now-playing').textContent = track.title;
-      vinylCover.src = track.cover || 'https://cdn-icons-png.flaticon.com/512/3046/3046121.png';
-
-      updateMediaSession(track);
-      renderPlaylist();
-    }
-
-    function togglePlay() {
-      if (!audio.src && tracks.length > 0) return playTrack(0);
-      if (audio.paused) {
-        audio.play();
-      } else {
-        audio.pause();
-      }
-    }
-
-    function nextTrack() {
-      if (tracks.length === 0) return;
-      const nextIdx = (currentIndex + 1) % tracks.length;
-      playTrack(nextIdx);
-    }
-
-    function prevTrack() {
-      if (tracks.length === 0) return;
-      const prevIdx = (currentIndex - 1 + tracks.length) % tracks.length;
-      playTrack(prevIdx);
-    }
-
-    async function removeTrack(id, index) {
-      await deleteTrackFromDB(id);
-      if (index === currentIndex) {
-        audio.pause();
-        audio.src = '';
-        currentIndex = -1;
-        document.getElementById('now-playing').textContent = 'Chưa chọn bài hát';
-        playerState.textContent = 'Sẵn sàng phát nền';
-        vinylDisc.classList.remove('spinning');
-      } else if (index < currentIndex) {
-        currentIndex--;
-      }
-      renderPlaylist();
-    }
-
-    audio.addEventListener('ended', () => {
-      if (loopMode === 'all') nextTrack();
-    });
-
-    audio.addEventListener('timeupdate', () => {
-      if (!audio.duration) return;
-      seekBar.value = (audio.currentTime / audio.duration) * 100;
-      document.getElementById('cur-time').textContent = formatTime(audio.currentTime);
-      document.getElementById('dur-time').textContent = formatTime(audio.duration);
-    });
-
-    seekBar.addEventListener('input', () => {
-      if (!audio.duration) return;
-      audio.currentTime = (seekBar.value / 100) * audio.duration;
-    });
-
-    function formatTime(sec) {
-      const m = Math.floor(sec / 60);
-      const s = Math.floor(sec % 60);
-      return `${m}:${s < 10 ? '0' : ''}${s}`;
-    }
-
-    function updateMediaSession(track) {
-      if ('mediaSession' in navigator) {
-        navigator.mediaSession.metadata = new MediaMetadata({
-          title: track.title,
-          artist: track.author,
-          artwork: track.cover ? [{ src: track.cover, sizes: '512x512', type: 'image/jpeg' }] : []
-        });
-        navigator.mediaSession.setActionHandler('play', () => audio.play());
-        navigator.mediaSession.setActionHandler('pause', () => audio.pause());
-        navigator.mediaSession.setActionHandler('nexttrack', nextTrack);
-        navigator.mediaSession.setActionHandler('previoustrack', prevTrack);
-      }
-    }
-
-    initDB().then(renderPlaylist);
-  </script>
-</body>
-</html>
+    const vinylCover = document
