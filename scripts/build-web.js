@@ -7,7 +7,7 @@ const wwwDir = path.join(rootDir, 'www');
 
 fs.mkdirSync(wwwDir, { recursive: true });
 
-for (const file of ['index.html', 'manifest.json', 'sw.js']) {
+for (const file of ['index.html']) {
   const srcPath = path.join(rootDir, file);
   if (fs.existsSync(srcPath)) {
     fs.copyFileSync(srcPath, path.join(wwwDir, file));

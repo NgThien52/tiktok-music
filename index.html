@@ -4,7 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>TikTok Music Loop Pro</title>
-  <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#090d16">
   <style>
     :root {
@@ -942,10 +941,6 @@
 
   <audio id="audio-player" crossorigin="anonymous"></audio>
   <script>
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js');
-    }
-
     // ================= 1. DATABASE (INDEXEDDB) =================
     const DB_NAME = 'TikTokAudioDB';
     const STORE_TRACKS = 'tracks';
