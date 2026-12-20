@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>TikTok Music Loop Pro</title>
+  <title>TT Music</title>
   <meta name="theme-color" content="#090d16">
   <style>
     :root {
@@ -795,7 +795,7 @@
             </defs>
             <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
           </svg>
-          TikTok Music Pro
+          TT Music
         </h1>
         <button class="tool-pill" onclick="openSettingsModal()" title="Cài đặt hệ thống" style="flex:0 0 auto; width:38px; height:38px; padding:0; border-radius:10px;">
           <svg class="svg-icon" style="width:17px; height:17px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -918,7 +918,7 @@
 
       <div class="player-top">
         <div class="vinyl-disc" id="vinyl-disc">
-          <img id="vinyl-cover" src="https://cdn-icons-png.flaticon.com/512/3046/3046121.png" alt="cover">
+          <img id="vinyl-cover" src="./logo.png" onerror="this.src='./logo.png'" alt="cover">
         </div>
         <div class="now-playing-info">
           <div class="now-playing" id="now-playing">Chưa chọn bài hát</div>
@@ -1502,7 +1502,7 @@
           });
         }
 
-        const defaultCover = 'https://cdn-icons-png.flaticon.com/512/3046/3046121.png';
+        const defaultCover = './logo.png';
         const catObj = categories.find(c => c.id === t.categoryId);
         const badgeHtml = (selectedCatId === 'all' && catObj)
           ? `<span class="track-badge">${catObj.name}</span>`
@@ -1627,7 +1627,7 @@
       audio.play();
 
       document.getElementById('now-playing').textContent = track.title;
-      vinylCover.src = track.cover || 'https://cdn-icons-png.flaticon.com/512/3046/3046121.png';
+      vinylCover.src = track.cover || './logo.png';
 
       updateMediaSession(track);
       renderPlaylist();
@@ -2241,7 +2241,7 @@ function openSettingsModal() {
 
         audio.src = currentObjectUrl;
         document.getElementById('now-playing').textContent = track.title;
-        vinylCover.src = track.cover || 'https://cdn-icons-png.flaticon.com/512/3046/3046121.png';
+        vinylCover.src = track.cover || './logo.png';
 
         audio.addEventListener('loadedmetadata', function onMeta() {
           if (saved.time && saved.time < audio.duration) {
