@@ -1,0 +1,76 @@
+import { Capacitor, CapacitorHttp } from '@capacitor/core';
+import { CapacitorUpdater } from '@capgo/capacitor-updater';
+
+const VERSION_URL = 'https://ngthien52.github.io/tiktok-music/version.json';
+
+function showOtaToast(message) {
+  let toast = document.getElementById('ota-update-toast');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = 'ota-update-toast';
+    Object.assign(toast.style, {
+      position: 'fixed',
+      bottom: '24px',
+      left: '50%',
+      transform: 'translateX(-50%)',
+      background: 'rgba(15, 23, 42, 0.92)',
+      color: '#38bdf8',
+      border: '1px solid rgba(56, 189, 248, 0.35)',
+      padding: '10px 18px',
+      borderRadius: '999px',
+      fontSize: '13px',
+      fontWeight: '600',
+      zIndex: '99999',
+      boxShadow: '0 8px 24px rgba(0, 0, 0, 0.45)',
+      backdropFilter: 'blur(8px)',
+      pointerEvents: 'none',
+      transition: 'opacity 0.25s ease',
+      whiteSpace: 'nowrap',
+    });
+    document.body.appendChild(toast);
+  }
+  toast.textContent = message;
+  toast.style.opacity = '1';
+}
+
+async function checkOtaUpdate() {
+  if (!Capacitor.isNativePlatform()) return;
+
+  try {
+    await CapacitorUpdater.notifyAppReady();
+
+    const response = await CapacitorHttp.get({
+      url: `${VERSION_URL}?t=${Date.now()}`,
+    });
+
+    const data =
+      typeof response.data === 'string'
+        ? JSON.parse(response.data)
+        : response.data;
+
+    if (!data || !data.version || !data.url) return;
+
+    const current = await CapacitorUpdater.current();
+    const currentVersion = Number(current?.bundle?.version) || 0;
+    const remoteVersion = Number(data.version);
+
+    if (Number.isFinite(remoteVersion) && remoteVersion > currentVersion) {
+      showOtaToast(`Đang cập nhật phiên bản mới (v${remoteVersion})...`);
+      const bundle = await CapacitorUpdater.download({
+        url: data.url,
+        version: String(data.version),
+        checksum: data.checksum,
+      });
+      await CapacitorUpdater.set(bundle);
+      await CapacitorUpdater.reload();
+    }
+  } catch (err) {
+    console.warn('[OTA] Update check failed:', err);
+  }
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', checkOtaUpdate);
+} else {
+  checkOtaUpdate();
+}

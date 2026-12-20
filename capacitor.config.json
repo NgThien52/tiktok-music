@@ -1,0 +1,13 @@
+{
+  "appId": "com.ngthien.ttmusic",
+  "appName": "TT Music",
+  "webDir": "www",
+  "plugins": {
+    "CapacitorUpdater": {
+      "autoUpdate": false
+    },
+    "CapacitorHttp": {
+      "enabled": false
+    }
+  }
+}

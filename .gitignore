@@ -1,0 +1,16 @@
+node_modules/
+www/
+bundle.zip
+gh-pages-dist/
+
+# Android build artifacts
+android/.gradle/
+android/build/
+android/app/build/
+android/capacitor-cordova-android-plugins/
+android/local.properties
+*.apk
+*.aab
+*.ap_
+*.dex
+.DS_Store
