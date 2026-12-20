@@ -1,6 +1,6 @@
 {
   "appId": "com.ngthien.ttmusic",
-  "appName": "TT Music",
+  "appName": "TikTok Music",
   "webDir": "www",
   "plugins": {
     "CapacitorUpdater": {
