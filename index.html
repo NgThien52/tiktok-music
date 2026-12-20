@@ -156,12 +156,23 @@
     }
     .btn-add:disabled { opacity: 0.5; cursor: not-allowed; }
 
+    .svg-icon {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+      display: inline-block;
+      vertical-align: middle;
+    }
+
     #status {
       font-size: 0.8rem;
       color: var(--primary);
       margin-bottom: 10px;
       min-height: 18px;
       padding-left: 2px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
 
     /* Thanh tìm kiếm & Sắp xếp */
@@ -171,10 +182,26 @@
       margin-bottom: 10px;
       width: 100%;
     }
-    .search-box {
+    .search-wrap {
+      position: relative;
       flex: 1;
       min-width: 0;
-      padding: 9px 12px !important;
+      display: flex;
+      align-items: center;
+    }
+    .search-wrap .search-icon {
+      position: absolute;
+      left: 11px;
+      width: 15px;
+      height: 15px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+    .search-box {
+      width: 100%;
+      flex: 1;
+      min-width: 0;
+      padding: 9px 12px 9px 33px !important;
       font-size: 0.84rem !important;
       background: rgba(30, 41, 59, 0.65) !important;
     }
@@ -757,14 +784,28 @@
   <div class="container">
    <div class="header">
       <div style="display:flex; justify-content:space-between; align-items:center; width:100%;">
-        <h1 style="margin:0; white-space:nowrap;">🎵 TikTok Music Pro</h1>
-        <button class="tool-pill" onclick="openSettingsModal()" title="Cài đặt hệ thống" style="flex:0 0 auto; width:38px; height:38px; padding:0; border-radius:10px; font-size:1.1rem;">⚙️</button>
+        <h1 style="margin:0; white-space:nowrap;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="url(#tt-title-grad)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;">
+            <defs>
+              <linearGradient id="tt-title-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#38bdf8"/>
+                <stop offset="50%" stop-color="#818cf8"/>
+                <stop offset="100%" stop-color="#f43f5e"/>
+              </linearGradient>
+            </defs>
+            <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
+          </svg>
+          TikTok Music Pro
+        </h1>
+        <button class="tool-pill" onclick="openSettingsModal()" title="Cài đặt hệ thống" style="flex:0 0 auto; width:38px; height:38px; padding:0; border-radius:10px;">
+          <svg class="svg-icon" style="width:17px; height:17px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
       </div>
       <div class="header-tools">
-        <button class="tool-pill" id="btn-select-mode" onclick="toggleSelectMode()" title="Chọn nhiều bài">☑️ Chọn</button>
-        <button class="tool-pill" id="btn-timer" onclick="openTimerModal()" title="Hẹn giờ tắt">⏰ <span id="timer-label">Hẹn giờ</span></button>
+        <button class="tool-pill" id="btn-select-mode" onclick="toggleSelectMode()" title="Chọn nhiều bài"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg> Chọn</button>
+        <button class="tool-pill" id="btn-timer" onclick="openTimerModal()" title="Hẹn giờ tắt"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/></svg> <span id="timer-label">Hẹn giờ</span></button>
         <button class="tool-pill" onclick="document.getElementById('local-audio-input').click()" title="Thêm MP3 từ máy">+ File</button>
-        <button class="tool-pill" onclick="openBackupModal()" title="Sao lưu / Khôi phục">💾</button>
+        <button class="tool-pill" onclick="openBackupModal()" title="Sao lưu / Khôi phục"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg></button>
       </div>
     </div>
 
@@ -779,7 +820,10 @@
     <div id="status"></div>
 
     <div class="filter-row">
-      <input type="text" id="search-input" class="search-box" placeholder="🔍 Tìm tên bài hoặc tác giả..." oninput="renderPlaylist()">
+      <div class="search-wrap">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="search-input" class="search-box" placeholder="Tìm tên bài hoặc tác giả..." oninput="renderPlaylist()">
+      </div>
       <select id="sort-select" class="sort-select" onchange="renderPlaylist()">
         <option value="newest">Mới nhất</option>
         <option value="oldest">Cũ nhất</option>
@@ -796,9 +840,9 @@
         <span id="selected-count">Đã chọn: 0</span>
       </div>
       <div class="batch-actions">
-        <button class="batch-btn move" id="btn-batch-move" onclick="openBatchCatModal()" disabled>📁 Mục</button>
-        <button class="batch-btn dl" id="btn-batch-dl" onclick="batchDownloadTracks()" disabled>⬇️ Tải</button>
-        <button class="batch-btn del" id="btn-batch-del" onclick="batchDeleteTracks()" disabled>🗑 Xóa</button>
+        <button class="batch-btn move" id="btn-batch-move" onclick="openBatchCatModal()" disabled style="display:inline-flex;align-items:center;gap:4px;"><svg class="svg-icon" style="width:13px;height:13px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg> Mục</button>
+        <button class="batch-btn dl" id="btn-batch-dl" onclick="batchDownloadTracks()" disabled style="display:inline-flex;align-items:center;gap:4px;"><svg class="svg-icon" style="width:13px;height:13px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Tải</button>
+        <button class="batch-btn del" id="btn-batch-del" onclick="batchDeleteTracks()" disabled style="display:inline-flex;align-items:center;gap:4px;"><svg class="svg-icon" style="width:13px;height:13px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg> Xóa</button>
       </div>
     </div>
 
@@ -821,7 +865,7 @@
   <!-- Modal Hẹn giờ tắt -->
   <div class="modal-backdrop" id="timer-modal" onclick="closeModal('timer-modal')">
     <div class="modal-box" onclick="event.stopPropagation()">
-      <div class="modal-title">⏰ Hẹn giờ tắt nhạc (Fade-out)</div>
+      <div class="modal-title" style="display:flex;align-items:center;gap:8px;"><svg class="svg-icon" style="width:18px;height:18px;color:var(--primary);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/></svg> Hẹn giờ tắt nhạc (Fade-out)</div>
       <div class="modal-list">
         <button class="modal-option" onclick="setSleepTimer(0)">Tắt hẹn giờ</button>
         <button class="modal-option" onclick="setSleepTimer(15)">15 phút</button>
@@ -837,13 +881,13 @@
   <!-- Modal Sao lưu / Khôi phục -->
   <div class="modal-backdrop" id="backup-modal" onclick="closeModal('backup-modal')">
     <div class="modal-box" onclick="event.stopPropagation()">
-      <div class="modal-title">💾 Sao lưu & Khôi phục dữ liệu</div>
+      <div class="modal-title" style="display:flex;align-items:center;gap:8px;"><svg class="svg-icon" style="width:18px;height:18px;color:var(--primary);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> Sao lưu & Khôi phục dữ liệu</div>
       <p style="font-size:0.8rem; color:#94a3b8; margin-bottom:12px; line-height:1.4;">
         Xuất toàn bộ danh sách nhạc và phân mục ra 1 file dự phòng để chuyển sang điện thoại khác hoặc cất lên Google Drive.
       </p>
       <div class="modal-list">
-        <button class="modal-option" onclick="exportBackup()">📤 Xuất file sao lưu (.json)</button>
-        <button class="modal-option" onclick="document.getElementById('backup-file-input').click()">📥 Khôi phục từ file sao lưu</button>
+        <button class="modal-option" onclick="exportBackup()" style="display:flex;align-items:center;gap:8px;"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Xuất file sao lưu (.json)</button>
+        <button class="modal-option" onclick="document.getElementById('backup-file-input').click()" style="display:flex;align-items:center;gap:8px;"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Khôi phục từ file sao lưu</button>
       </div>
       <button class="modal-close" onclick="closeModal('backup-modal')">Đóng</button>
     </div>
@@ -855,7 +899,7 @@
     <div class="player-inner">
       <div class="fx-drawer" id="fx-drawer">
         <div class="fx-row">
-          <span class="fx-label">✂️ Lặp & Cắt đoạn A–B:</span>
+          <span class="fx-label" style="display:inline-flex;align-items:center;gap:6px;"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg> Lặp & Cắt đoạn A–B:</span>
           <div class="fx-btns">
             <button class="fx-btn" id="btn-set-a" onclick="setPointA()">A: --:--</button>
             <button class="fx-btn" id="btn-set-b" onclick="setPointB()">B: --:--</button>
@@ -864,7 +908,7 @@
           </div>
         </div>
         <div class="fx-row">
-          <span class="fx-label">🎚 Tốc độ (<span id="speed-val">1.00x</span>):</span>
+          <span class="fx-label" style="display:inline-flex;align-items:center;gap:6px;"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg> Tốc độ (<span id="speed-val">1.00x</span>):</span>
           <div class="fx-btns" style="flex:1; max-width:210px;">
             <input type="range" id="speed-slider" min="0.5" max="2" step="0.05" value="1" oninput="changeSpeed(this.value)">
             <button class="fx-btn" onclick="changeSpeed(1)">1x</button>
@@ -879,7 +923,7 @@
         <div class="now-playing-info">
           <div class="now-playing" id="now-playing">Chưa chọn bài hát</div>
         </div>
-        <button class="btn-fx-toggle" id="btn-fx-toggle" onclick="toggleFxDrawer()" title="Công cụ cắt đoạn & tốc độ">☰</button>
+        <button class="btn-fx-toggle" id="btn-fx-toggle" onclick="toggleFxDrawer()" title="Công cụ cắt đoạn & tốc độ" style="display:inline-flex;align-items:center;justify-content:center;"><svg class="svg-icon" style="width:18px;height:18px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg></button>
       </div>
 
       <div class="progress-wrap">
@@ -912,26 +956,26 @@
   <div class="modal-backdrop" id="settings-modal" onclick="if(event.target===this) closeSettingsModal()">
     <div class="modal-box">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
-        <h3 style="margin:0; font-size:1.05rem;">⚙️ Cài đặt hệ thống</h3>
-        <button class="btn-icon" onclick="closeSettingsModal()" style="font-size:1.1rem;">✕</button>
+        <h3 style="margin:0; font-size:1.05rem; display:inline-flex; align-items:center; gap:8px;"><svg class="svg-icon" style="width:18px;height:18px;color:var(--primary);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> Cài đặt hệ thống</h3>
+        <button class="btn-icon" onclick="closeSettingsModal()" style="display:inline-flex;align-items:center;justify-content:center;"><svg class="svg-icon" style="width:18px;height:18px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       </div>
 
       <div class="fx-row" style="padding:10px 0; border-bottom:1px solid rgba(255,255,255,0.08);">
-        <span class="fx-label">⚖️ Cân bằng âm lượng:</span>
+        <span class="fx-label" style="display:inline-flex;align-items:center;gap:6px;"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg> Cân bằng âm lượng:</span>
         <div class="fx-btns">
           <button class="fx-btn on" id="btn-norm" onclick="toggleNormalizer()" style="width:68px; text-align:center;">Bật</button>
         </div>
       </div>
 
       <div class="fx-row" style="padding:10px 0; border-bottom:1px solid rgba(255,255,255,0.08);">
-        <span class="fx-label">🔊 Tăng Bass (120Hz):</span>
+        <span class="fx-label" style="display:inline-flex;align-items:center;gap:6px;"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg> Tăng Bass (120Hz):</span>
         <div class="fx-btns">
           <button class="fx-btn" id="btn-bass" onclick="toggleBassBoost()" style="width:68px; text-align:center;">Tắt</button>
         </div>
       </div>
 
       <div class="fx-row" style="padding:10px 0;">
-        <span class="fx-label">📳 Lắc máy đổi bài:</span>
+        <span class="fx-label" style="display:inline-flex;align-items:center;gap:6px;"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg> Lắc máy đổi bài:</span>
         <div class="fx-btns">
           <button class="fx-btn" id="btn-shake" onclick="toggleShakeSkip()" style="width:68px; text-align:center;">Tắt</button>
         </div>
@@ -1076,7 +1120,13 @@
       categories.forEach(cat => {
         const opt = document.createElement('button');
         opt.className = `modal-option ${currentCatId === cat.id ? 'selected' : ''}`;
-        opt.textContent = `📁 ${cat.name}`;
+        opt.style.display = 'flex';
+        opt.style.alignItems = 'center';
+        opt.style.gap = '8px';
+        opt.innerHTML = svgIcon('folder', 15);
+        const catSpan = document.createElement('span');
+        catSpan.textContent = cat.name;
+        opt.appendChild(catSpan);
         opt.onclick = () => assignTracksToCategory(cat.id);
         listEl.appendChild(opt);
       });
@@ -1096,7 +1146,7 @@
       if (isSelectMode) {
         selectedIds.clear();
         toggleSelectMode(false);
-        setStatus(`✅ Đã chuyển ${count} bài hát vào mục mới.`);
+        setStatus(`Đã chuyển ${count} bài hát vào mục mới.`, false, 'check-circle');
       }
       closeModal('cat-modal');
       await renderPlaylist();
@@ -1113,7 +1163,7 @@
       const bar = document.getElementById('batch-bar');
 
       btn.classList.toggle('active-select', isSelectMode);
-      btn.textContent = isSelectMode ? '✖ Hủy' : '☑️ Chọn';
+      btn.innerHTML = isSelectMode ? `${svgIcon('x', 14)} Hủy` : `${svgIcon('check-square', 14)} Chọn`;
       bar.classList.toggle('open', isSelectMode);
       updateBatchUI();
       renderPlaylist();
@@ -1167,21 +1217,21 @@
       }
       selectedIds.clear();
       toggleSelectMode(false);
-      setStatus(`🗑 Đã xóa ${count} bài hát.`);
+      setStatus(`Đã xóa ${count} bài hát.`, false, 'trash');
       await renderPlaylist();
     }
 
     async function batchDownloadTracks() {
       const ids = Array.from(selectedIds);
       if (ids.length === 0) return;
-      setStatus(`⬇️ Đang tải xuống ${ids.length} tệp âm thanh...`);
+      setStatus(`Đang tải xuống ${ids.length} tệp âm thanh...`, false, 'download');
 
       for (let i = 0; i < ids.length; i++) {
         downloadTrack(ids[i]);
         await new Promise(r => setTimeout(r, 350));
       }
       toggleSelectMode(false);
-      setStatus(`✅ Đã gửi lệnh tải ${ids.length} tệp MP3 về máy!`);
+      setStatus(`Đã gửi lệnh tải ${ids.length} tệp MP3 về máy!`, false, 'check-circle');
     }
 
     // ================= 4. LẤY NHẠC TIKTOK & NHẬP FILE MÁY =================
@@ -1198,9 +1248,41 @@
       }
     }
 
-    function setStatus(msg, isError = false) {
+    const SVG_PATHS = {
+      'check-circle': '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>',
+      'x-circle': '<circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>',
+      'alert-triangle': '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+      'clock': '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+      'alarm-clock': '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/>',
+      'download': '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+      'upload': '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>',
+      'trash': '<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+      'folder': '<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>',
+      'edit': '<path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>',
+      'scissors': '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/>',
+      'moon': '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
+      'package': '<path d="m16.5 9.4-9-5.19"/><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>',
+      'smartphone': '<rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/>',
+      'skip-forward': '<polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/>',
+      'check-square': '<polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
+      'x': '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
+      'check': '<polyline points="20 6 9 17 4 12"/>'
+    };
+
+    function svgIcon(name, size = 15) {
+      const body = SVG_PATHS[name] || '';
+      return `<svg class="svg-icon" style="width:${size}px;height:${size}px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+    }
+
+    function setStatus(msg, isError = false, iconName = null) {
       statusEl.style.color = isError ? '#f43f5e' : '#38bdf8';
-      statusEl.textContent = msg;
+      statusEl.innerHTML = '';
+      if (iconName && SVG_PATHS[iconName]) {
+        statusEl.insertAdjacentHTML('beforeend', svgIcon(iconName, 14));
+      }
+      const span = document.createElement('span');
+      span.textContent = msg;
+      statusEl.appendChild(span);
     }
 
     async function fetchTextOrJson(targetUrl, type = 'json') {
@@ -1236,11 +1318,11 @@
       }
 
       if (targetUrl.includes('/music/')) {
-        return setStatus('⚠️ Hãy mở 1 video dùng nhạc này và copy link video nhé!', true);
+        return setStatus('Hãy mở 1 video dùng nhạc này và copy link video nhé!', true, 'alert-triangle');
       }
 
       fetchBtn.disabled = true;
-      setStatus('⏳ Đang trích xuất âm thanh gốc...');
+      setStatus('Đang trích xuất âm thanh gốc...', false, 'clock');
 
       try {
         const apiUrl = `https://www.tikwm.com/api/?url=${encodeURIComponent(targetUrl)}`;
@@ -1258,7 +1340,7 @@
 
         if (!audioUrl) throw new Error('Không tìm thấy luồng âm thanh.');
 
-        setStatus('⬇️ Đang lưu nhạc vào bộ nhớ máy...');
+        setStatus('Đang lưu nhạc vào bộ nhớ máy...', false, 'download');
         const audioBlob = await fetchTextOrJson(audioUrl, 'blob');
 
         const targetCatId = selectedCatId === 'all' ? null : selectedCatId;
@@ -1267,10 +1349,10 @@
         }));
 
         urlInput.value = '';
-        setStatus(`✅ Đã thêm: ${title}`);
+        setStatus(`Đã thêm: ${title}`, false, 'check-circle');
         await renderPlaylist();
       } catch (err) {
-        setStatus('❌ Lỗi: ' + err.message, true);
+        setStatus('Lỗi: ' + err.message, true, 'x-circle');
       } finally {
         fetchBtn.disabled = false;
       }
@@ -1293,7 +1375,7 @@
         }));
       }
       event.target.value = '';
-      setStatus(`✅ Đã nhập ${files.length} tệp âm thanh từ máy.`);
+      setStatus(`Đã nhập ${files.length} tệp âm thanh từ máy.`, false, 'check-circle');
       await renderPlaylist();
     }
 
@@ -1431,16 +1513,16 @@
           : '';
 
         const checkboxHtml = isSelectMode
-          ? `<div class="select-check ${isSelected ? 'checked' : ''}" onclick="toggleTrackSelection(${t.id})">${isSelected ? '✓' : ''}</div>`
+          ? `<div class="select-check ${isSelected ? 'checked' : ''}" onclick="toggleTrackSelection(${t.id})">${isSelected ? svgIcon('check', 12) : ''}</div>`
           : '';
 
         const actionsHtml = isSelectMode
           ? ''
           : `<div class="track-actions">
-              <button class="btn-icon" onclick="downloadTrack(${t.id})" title="Tải file MP3">⬇️</button>
-              <button class="btn-icon" onclick="openCatModal(${t.id})" title="Chuyển mục">📁</button>
-              <button class="btn-icon" onclick="renameTrack(${t.id})" title="Đổi tên">✏️</button>
-              <button class="btn-icon btn-del" onclick="removeTrack(${t.id})" title="Xóa">🗑</button>
+              <button class="btn-icon" onclick="downloadTrack(${t.id})" title="Tải file MP3">${svgIcon('download', 15)}</button>
+              <button class="btn-icon" onclick="openCatModal(${t.id})" title="Chuyển mục">${svgIcon('folder', 15)}</button>
+              <button class="btn-icon" onclick="renameTrack(${t.id})" title="Đổi tên">${svgIcon('edit', 15)}</button>
+              <button class="btn-icon btn-del" onclick="removeTrack(${t.id})" title="Xóa">${svgIcon('trash', 15)}</button>
             </div>`;
 
         const rowClickAction = isSelectMode ? `toggleTrackSelection(${t.id})` : `playTrackById(${t.id})`;
@@ -1837,7 +1919,7 @@ function openSettingsModal() {
       const endSec = pointB !== null ? pointB : audio.duration;
       if (endSec <= startSec) return alert('Khoảng cắt không hợp lệ!');
 
-      setStatus('✂️ Đang xử lý cắt đoạn âm thanh...');
+      setStatus('Đang xử lý cắt đoạn âm thanh...', false, 'scissors');
       try {
         const tempCtx = new (window.AudioContext || window.webkitAudioContext)();
         const arrayBuf = await track.blob.arrayBuffer();
@@ -1867,9 +1949,9 @@ function openSettingsModal() {
         a.click();
         document.body.removeChild(a);
         setTimeout(() => URL.revokeObjectURL(url), 1000);
-        setStatus(`✅ Đã tải đoạn cắt (${(endSec - startSec).toFixed(1)}s) về máy!`);
+        setStatus(`Đã tải đoạn cắt (${(endSec - startSec).toFixed(1)}s) về máy!`, false, 'check-circle');
       } catch (e) {
-        setStatus('❌ Lỗi cắt âm thanh: ' + e.message, true);
+        setStatus('Lỗi cắt âm thanh: ' + e.message, true, 'x-circle');
       }
     }
 
@@ -1944,7 +2026,7 @@ function openSettingsModal() {
 
       timerEndTime = Date.now() + minutes * 60 * 1000;
       btn.classList.add('active-timer');
-      setStatus(`⏰ Sẽ tự động tắt nhạc sau ${minutes} phút.`);
+      setStatus(`Sẽ tự động tắt nhạc sau ${minutes} phút.`, false, 'alarm-clock');
 
       timerInterval = setInterval(() => {
         const remainMs = timerEndTime - Date.now();
@@ -1954,7 +2036,7 @@ function openSettingsModal() {
           audio.volume = 1;
           btn.classList.remove('active-timer');
           label.textContent = 'Hẹn giờ';
-          setStatus('💤 Đã hết giờ hẹn, nhạc đã tạm dừng.');
+          setStatus('Đã hết giờ hẹn, nhạc đã tạm dừng.', false, 'moon');
           return;
         }
 
@@ -1984,7 +2066,7 @@ function openSettingsModal() {
 
     async function exportBackup() {
       closeModal('backup-modal');
-      setStatus('📦 Đang đóng gói dữ liệu sao lưu...');
+      setStatus('Đang đóng gói dữ liệu sao lưu...', false, 'package');
       try {
         const cats = await dbAction(STORE_CATS, 'readonly', s => s.getAll());
         const trks = await dbAction(STORE_TRACKS, 'readonly', s => s.getAll());
@@ -2011,9 +2093,9 @@ function openSettingsModal() {
         a.click();
         document.body.removeChild(a);
         setTimeout(() => URL.revokeObjectURL(url), 1000);
-        setStatus(`✅ Đã xuất file sao lưu (${trks.length} bài hát)!`);
+        setStatus(`Đã xuất file sao lưu (${trks.length} bài hát)!`, false, 'check-circle');
       } catch (e) {
-        setStatus('❌ Lỗi sao lưu: ' + e.message, true);
+        setStatus('Lỗi sao lưu: ' + e.message, true, 'x-circle');
       }
     }
 
@@ -2021,7 +2103,7 @@ function openSettingsModal() {
       const file = event.target.files[0];
       if (!file) return;
       closeModal('backup-modal');
-      setStatus('📥 Đang khôi phục dữ liệu...');
+      setStatus('Đang khôi phục dữ liệu...', false, 'download');
 
       try {
         const text = await file.text();
@@ -2057,9 +2139,9 @@ function openSettingsModal() {
         event.target.value = '';
         await loadCategories();
         await renderPlaylist();
-        setStatus(`✅ Đã khôi phục thành công ${restoredCount} bài hát!`);
+        setStatus(`Đã khôi phục thành công ${restoredCount} bài hát!`, false, 'check-circle');
       } catch (e) {
-        setStatus('❌ Lỗi khôi phục: ' + e.message, true);
+        setStatus('Lỗi khôi phục: ' + e.message, true, 'x-circle');
       }
     }
 
@@ -2102,7 +2184,7 @@ function openSettingsModal() {
         urlInput.value = cleanLink;
         window.history.replaceState({}, document.title, window.location.pathname);
 
-        setStatus('📲 Đã nhận link từ TikTok, đang tải nhạc...');
+        setStatus('Đã nhận link từ TikTok, đang tải nhạc...', false, 'smartphone');
         setTimeout(() => {
           handleAddTrack();
         }, 400);
@@ -2138,7 +2220,7 @@ function openSettingsModal() {
           lastShakeTime = now;
           if (navigator.vibrate) navigator.vibrate(60);
           nextTrack();
-          setStatus('⏭ Đã chuyển bài bằng thao tác lắc');
+          setStatus('Đã chuyển bài bằng thao tác lắc', false, 'skip-forward');
         }
       }
       lastX = acc.x;
@@ -2185,7 +2267,7 @@ function openSettingsModal() {
         checkSharedIncoming();
       })
       .catch((err) => {
-        setStatus('❌ Lỗi khởi tạo bộ nhớ: ' + err.message, true);
+        setStatus('Lỗi khởi tạo bộ nhớ: ' + err.message, true, 'x-circle');
       });
   </script>
   <script src="ota.js" defer></script>
