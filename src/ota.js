@@ -1,5 +1,17 @@
 import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import { CapacitorUpdater } from '@capgo/capacitor-updater';
+import { Clipboard } from '@capacitor/clipboard';
+
+window.__readClipboardText = async () => {
+  if (Capacitor.isNativePlatform()) {
+    const res = await Clipboard.read();
+    return res?.value || '';
+  }
+  if (navigator.clipboard && navigator.clipboard.readText) {
+    return (await navigator.clipboard.readText()) || '';
+  }
+  return '';
+};
 
 const VERSION_URL = 'https://ngthien52.github.io/tiktok-music/version.json';
 

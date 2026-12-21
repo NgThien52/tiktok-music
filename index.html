@@ -562,11 +562,11 @@
       height: 100%;
       z-index: 0;
       pointer-events: none;
-      opacity: 0.14;
+      opacity: 0.5;
       transition: opacity 0.4s ease;
     }
     .player-bar.is-playing #visualizer {
-      opacity: 0.22;
+      opacity: 0.85;
     }
 
     .player-bar::after {
@@ -1271,10 +1271,21 @@
 
     async function pasteLink() {
       try {
-        const text = await navigator.clipboard.readText();
-        urlInput.value = text;
+        const rawText = window.__readClipboardText
+          ? await window.__readClipboardText()
+          : await navigator.clipboard.readText();
+        const text = (rawText || '').trim();
+        if (!text) return;
+
+        const tiktokMatch = text.match(/https?:\/\/[^\s"'<>]*tiktok\.com[^\s"'<>]*/i);
+        if (tiktokMatch) {
+          urlInput.value = tiktokMatch[0];
+          handleAddTrack();
+        } else {
+          urlInput.value = text;
+        }
       } catch (err) {
-        setStatus('Nhấn giữ ô nhập và chọn Dán nhé.');
+        console.warn('[Clipboard] Read failed:', err);
       }
     }
 
@@ -1911,12 +1922,6 @@ function openSettingsModal() {
         const segHeight = 4 * dpr;
         const segGap = 2 * dpr;
 
-        const grad = ctx.createLinearGradient(0, canvas.height, canvas.width, 0);
-        grad.addColorStop(0, 'rgba(255, 255, 255, 0.75)');
-        grad.addColorStop(0.5, 'rgba(228, 228, 231, 0.95)');
-        grad.addColorStop(1, 'rgba(255, 255, 255, 0.75)');
-        ctx.fillStyle = grad;
-
         for (let i = 0; i < barCount; i++) {
           const centerDist = Math.abs(i - (barCount - 1) / 2) / ((barCount - 1) / 2);
           const dataIndex = 3 + Math.floor(centerDist * (bufferLength * 0.55));
@@ -1927,6 +1932,8 @@ function openSettingsModal() {
           const normalized = Math.pow(rawVal / 255, 1.35);
           const barHeight = Math.min(canvas.height * 0.85, normalized * (canvas.height * 0.85));
           const x = i * (barWidth + gap);
+          const alpha = (0.5 + 0.35 * (rawVal / 255)).toFixed(2);
+          ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
 
           let currentY = canvas.height;
           while (currentY > canvas.height - barHeight) {
@@ -2202,22 +2209,42 @@ function openSettingsModal() {
       }
     }
 
+    window.handleSharedTikTokUrl = function(rawShared) {
+      if (!rawShared || typeof rawShared !== 'string') return;
+      const match = rawShared.match(/https?:\/\/[^\s"'<>]+/);
+      const cleanLink = match ? match[0] : rawShared.trim();
+      if (!cleanLink) return;
+
+      urlInput.value = cleanLink;
+      setStatus('Đã nhận link từ TikTok, đang tải nhạc...', false, 'smartphone');
+      setTimeout(() => {
+        handleAddTrack();
+      }, 300);
+    };
+
+    window.addEventListener('tiktokSharedUrl', (e) => {
+      if (e && e.detail) window.handleSharedTikTokUrl(e.detail);
+    });
+
     function checkSharedIncoming() {
+      if (window.AndroidShareBridge && typeof window.AndroidShareBridge.consumePendingText === 'function') {
+        try {
+          const nativeShared = window.AndroidShareBridge.consumePendingText();
+          if (nativeShared) {
+            window.handleSharedTikTokUrl(nativeShared);
+            return;
+          }
+        } catch (err) {}
+      }
+
       const params = new URLSearchParams(window.location.search);
       const rawShared = [params.get('url'), params.get('text'), params.get('title')]
         .filter(Boolean)
         .join(' ');
 
       if (rawShared) {
-        const match = rawShared.match(/https?:\/\/[^\s"'<>]+/);
-        const cleanLink = match ? match[0] : rawShared;
-        urlInput.value = cleanLink;
         window.history.replaceState({}, document.title, window.location.pathname);
-
-        setStatus('Đã nhận link từ TikTok, đang tải nhạc...', false, 'smartphone');
-        setTimeout(() => {
-          handleAddTrack();
-        }, 400);
+        window.handleSharedTikTokUrl(rawShared);
       }
     }
 
