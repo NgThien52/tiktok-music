@@ -940,6 +940,12 @@
             <button class="fx-btn" onclick="changeSpeed(1)">1x</button>
           </div>
         </div>
+        <div class="fx-row">
+          <span class="fx-label" style="display:inline-flex;align-items:center;gap:6px;"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg> TikTok Sound (Loudness):</span>
+          <div class="fx-btns">
+            <button class="fx-btn on" id="btn-loudness-fx" onclick="toggleLoudness()" style="width:68px; text-align:center;">Bật</button>
+          </div>
+        </div>
       </div>
 
       <div class="player-top">
@@ -984,6 +990,13 @@
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
         <h3 style="margin:0; font-size:1.05rem; display:inline-flex; align-items:center; gap:8px;"><svg class="svg-icon" style="width:18px;height:18px;color:var(--primary);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> Cài đặt hệ thống</h3>
         <button class="btn-icon" onclick="closeSettingsModal()" style="display:inline-flex;align-items:center;justify-content:center;"><svg class="svg-icon" style="width:18px;height:18px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+
+      <div class="fx-row" style="padding:10px 0; border-bottom:1px solid #27272A;">
+        <span class="fx-label" style="display:inline-flex;align-items:center;gap:6px;"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg> Tăng cường âm thanh (Loudness):</span>
+        <div class="fx-btns">
+          <button class="fx-btn on" id="btn-loudness" onclick="toggleLoudness()" style="width:68px; text-align:center;">Bật</button>
+        </div>
       </div>
 
       <div class="fx-row" style="padding:10px 0; border-bottom:1px solid #27272A;">
@@ -1728,8 +1741,11 @@
     let pointB = null;
     let audioCtx = null;
     let analyserNode = null;
+    let preGainNode = null;
     let compressorNode = null;
     let bassFilter = null;
+    let trebleFilter = null;
+    let isLoudnessOn = localStorage.getItem('tt_loudness_on') !== 'false';
     let isNormOn = localStorage.getItem('tt_norm_on') !== 'false';
     let isBassOn = localStorage.getItem('tt_bass_on') === 'true';
     let isShakeEnabled = localStorage.getItem('tt_shake_on') === 'true';
@@ -1809,54 +1825,98 @@
       document.getElementById('btn-pitch').classList.toggle('on', preservePitch);
     }
 
- function initAudioGraph() {
+    function applyAudioDynamics() {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+
+      // Chỉ khuếch đại đầu vào (nâng bài nhỏ, đẩy độ dày/nảy) chứ không bóp nhỏ âm lượng tổng thể
+      let targetGain = 1.0;
+      if (isLoudnessOn && isNormOn) targetGain = 1.45;
+      else if (isLoudnessOn) targetGain = 1.38;
+      else if (isNormOn) targetGain = 1.2;
+
+      if (preGainNode) {
+        preGainNode.gain.setTargetAtTime(targetGain, now, 0.05);
+      }
+
+      if (trebleFilter) {
+        trebleFilter.gain.setTargetAtTime(isLoudnessOn ? 2.5 : 0, now, 0.05);
+      }
+
+      if (compressorNode) {
+        const useLimiter = isLoudnessOn || isNormOn;
+        compressorNode.threshold.setTargetAtTime(useLimiter ? -14 : 0, now, 0.05);
+        compressorNode.knee.setTargetAtTime(12, now, 0.05);
+        compressorNode.ratio.setTargetAtTime(useLimiter ? 4 : 1, now, 0.05);
+        compressorNode.attack.setTargetAtTime(0.003, now, 0.05);
+        compressorNode.release.setTargetAtTime(0.2, now, 0.05);
+      }
+    }
+
+    function initAudioGraph() {
       if (audioCtx) return;
       const AudioContext = window.AudioContext || window.webkitAudioContext;
       audioCtx = new AudioContext();
       const source = audioCtx.createMediaElementSource(audio);
 
-      // Bộ lọc Tăng Bass (Lowshelf 120Hz)
+      // 1. Pre-Gain khuếch đại đầu vào (1.35 - 1.45)
+      preGainNode = audioCtx.createGain();
+      preGainNode.gain.value = isLoudnessOn ? (isNormOn ? 1.45 : 1.38) : (isNormOn ? 1.2 : 1.0);
+
+      // 2. Bộ lọc Tăng Bass (Lowshelf 120Hz)
       bassFilter = audioCtx.createBiquadFilter();
       bassFilter.type = 'lowshelf';
       bassFilter.frequency.value = 120;
       bassFilter.gain.value = isBassOn ? 8 : 0;
 
-      // Bộ nén động chuẩn hóa âm lượng giữa các bài to/nhỏ
+      // 3. Bộ lọc Treble Clarity (Highshelf 9000Hz +2.5dB)
+      trebleFilter = audioCtx.createBiquadFilter();
+      trebleFilter.type = 'highshelf';
+      trebleFilter.frequency.value = 9000;
+      trebleFilter.gain.value = isLoudnessOn ? 2.5 : 0;
+
+      // 4. Bộ nén dải động & Limiter chống rè vỡ tiếng
       compressorNode = audioCtx.createDynamicsCompressor();
-      compressorNode.threshold.value = isNormOn ? -22 : 0;
-      compressorNode.knee.value = 18;
-      compressorNode.ratio.value = isNormOn ? 6 : 1;
-      compressorNode.attack.value = 0.005;
-      compressorNode.release.value = 0.25;
+      const useLimiter = isLoudnessOn || isNormOn;
+      compressorNode.threshold.value = useLimiter ? -14 : 0;
+      compressorNode.knee.value = 12;
+      compressorNode.ratio.value = useLimiter ? 4 : 1;
+      compressorNode.attack.value = 0.003;
+      compressorNode.release.value = 0.2;
 
       analyserNode = audioCtx.createAnalyser();
       analyserNode.fftSize = 256;
       analyserNode.smoothingTimeConstant = 0.82;
 
-      source.connect(bassFilter);
-      bassFilter.connect(compressorNode);
+      source.connect(preGainNode);
+      preGainNode.connect(bassFilter);
+      bassFilter.connect(trebleFilter);
+      trebleFilter.connect(compressorNode);
       compressorNode.connect(analyserNode);
       analyserNode.connect(audioCtx.destination);
 
       startVisualizerLoop();
     }
 
-function openSettingsModal() {
+    function openSettingsModal() {
       document.getElementById('settings-modal').classList.add('open');
     }
     function closeSettingsModal() {
       document.getElementById('settings-modal').classList.remove('open');
     }
+
+    function toggleLoudness() {
+      isLoudnessOn = !isLoudnessOn;
+      localStorage.setItem('tt_loudness_on', isLoudnessOn);
+      updateSettingsUI();
+      applyAudioDynamics();
+    }
     
-   function toggleNormalizer() {
+    function toggleNormalizer() {
       isNormOn = !isNormOn;
       localStorage.setItem('tt_norm_on', isNormOn);
       updateSettingsUI();
-
-      if (compressorNode) {
-        compressorNode.ratio.value = isNormOn ? 6 : 1;
-        compressorNode.threshold.value = isNormOn ? -22 : 0;
-      }
+      applyAudioDynamics();
     }
 
     function toggleBassBoost() {
@@ -1869,11 +1929,19 @@ function openSettingsModal() {
       }
     }
 
- function updateSettingsUI() {
+    function updateSettingsUI() {
+      const btnLoudness = document.getElementById('btn-loudness');
+      const btnLoudnessFx = document.getElementById('btn-loudness-fx');
       const btnNorm = document.getElementById('btn-norm');
       const btnBass = document.getElementById('btn-bass');
       const btnShake = document.getElementById('btn-shake');
 
+      [btnLoudness, btnLoudnessFx].forEach((el) => {
+        if (el) {
+          el.classList.toggle('on', isLoudnessOn);
+          el.textContent = isLoudnessOn ? 'Bật' : 'Tắt';
+        }
+      });
       if (btnNorm) {
         btnNorm.classList.toggle('on', isNormOn);
         btnNorm.textContent = isNormOn ? 'Bật' : 'Tắt';
