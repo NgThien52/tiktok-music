@@ -13,7 +13,8 @@ android {
     defaultConfig {
         applicationId "com.ngthien.ttmusic"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
+        // Tăng versionCode +1 mỗi lần sửa mã nguồn native
+        versionCode 2
         versionName "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
@@ -22,8 +23,20 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        tiktokMusic {
+            storeFile file('tiktok-music.keystore')
+            storePassword 'tiktokmusic123'
+            keyAlias 'tiktokmusic'
+            keyPassword 'tiktokmusic123'
+        }
+    }
     buildTypes {
+        debug {
+            signingConfig signingConfigs.tiktokMusic
+        }
         release {
+            signingConfig signingConfigs.tiktokMusic
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
