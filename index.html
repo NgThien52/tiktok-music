@@ -1024,6 +1024,21 @@
 
   <audio id="audio-player" crossorigin="anonymous"></audio>
   <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then((registrations) => {
+        for (const registration of registrations) {
+          registration.unregister();
+        }
+      });
+    }
+    if ('caches' in window) {
+      caches.keys().then((keys) => {
+        for (const key of keys) {
+          caches.delete(key);
+        }
+      });
+    }
+
     // ================= 1. DATABASE (INDEXEDDB) =================
     const DB_NAME = 'TikTokAudioDB';
     const STORE_TRACKS = 'tracks';
