@@ -4,17 +4,18 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>TikTok Music</title>
-  <meta name="theme-color" content="#090d16">
+  <meta name="theme-color" content="#FFFFFF">
   <style>
     :root {
-      --bg: #090d16;
-      --card: rgba(30, 41, 59, 0.78);
-      --primary: #38bdf8;
-      --secondary: #818cf8;
-      --accent: #f43f5e;
-      --success: #10b981;
-      --text: #f8fafc;
-      --muted: #94a3b8;
+      --bg: #FFFFFF;
+      --card: #F8FAFC;
+      --border: #E2E8F0;
+      --primary: #0A0A0D;
+      --secondary: #475569;
+      --accent: #DC2626;
+      --success: #0A0A0D;
+      --text: #0A0A0D;
+      --muted: #475569;
     }
 
     * {
@@ -33,16 +34,7 @@
     }
 
     body::before {
-      content: '';
-      position: fixed;
-      top: -120px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 140vw;
-      height: 300px;
-      background: radial-gradient(circle, rgba(56, 189, 248, 0.18) 0%, rgba(244, 63, 94, 0.08) 45%, transparent 70%);
-      pointer-events: none;
-      z-index: 0;
+      display: none;
     }
 
     .container {
@@ -64,12 +56,10 @@
     .header h1 {
       font-size: 1.25rem;
       font-weight: 700;
-      background: linear-gradient(90deg, #38bdf8, #818cf8, #f43f5e);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
+      color: #0A0A0D;
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
     }
     .header-tools {
       display: flex;
@@ -81,9 +71,9 @@
     .tool-pill {
       flex: 1;
       justify-content: center;
-      background: rgba(30, 41, 59, 0.85);
+      background: #F8FAFC;
       color: var(--text);
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(71, 85, 105, 0.35);
       padding: 8px 6px;
       border-radius: 12px;
       font-size: 0.78rem;
@@ -92,15 +82,19 @@
       gap: 4px;
       white-space: nowrap;
     }
+    .tool-pill:hover {
+      border-color: #475569;
+      background: #F1F5F9;
+    }
     .tool-pill.active-timer {
-      background: rgba(244, 63, 94, 0.2);
-      border-color: var(--accent);
-      color: #fda4af;
+      background: #0A0A0D;
+      border-color: #0A0A0D;
+      color: #FFFFFF;
     }
     .tool-pill.active-select {
-      background: rgba(56, 189, 248, 0.22);
-      border-color: var(--primary);
-      color: var(--primary);
+      background: #0A0A0D;
+      border-color: #0A0A0D;
+      color: #FFFFFF;
     }
 
     /* Khu vực nhập link TikTok */
@@ -113,8 +107,8 @@
     input[type="text"], select {
       padding: 11px 12px;
       border-radius: 12px;
-      border: 1px solid rgba(148, 163, 184, 0.25);
-      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid #E2E8F0;
+      background: #F8FAFC;
       color: var(--text);
       font-size: 0.88rem;
       outline: none;
@@ -126,8 +120,8 @@
       width: 100%;
     }
     input[type="text"]:focus, select:focus {
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15);
+      border-color: #0A0A0D;
+      box-shadow: 0 0 0 3px rgba(10, 10, 13, 0.08);
     }
     button {
       border: none;
@@ -139,20 +133,27 @@
     button:active { transform: scale(0.95); }
 
     .btn-paste {
-      background: #1e293b;
+      background: #F8FAFC;
       color: var(--text);
       padding: 0 12px;
       border-radius: 12px;
-      border: 1px solid rgba(148, 163, 184, 0.2);
+      border: 1px solid rgba(71, 85, 105, 0.35);
       font-size: 0.84rem;
     }
+    .btn-paste:hover {
+      border-color: #475569;
+      background: #F1F5F9;
+    }
     .btn-add {
-      background: linear-gradient(135deg, #38bdf8, #3b82f6);
-      color: #090d16;
+      background: #0A0A0D;
+      color: #FFFFFF;
       padding: 0 14px;
       border-radius: 12px;
       font-size: 0.84rem;
-      box-shadow: 0 4px 12px rgba(56, 189, 248, 0.25);
+      box-shadow: 0 2px 8px rgba(10, 10, 13, 0.15);
+    }
+    .btn-add:hover {
+      background: #1e293b;
     }
     .btn-add:disabled { opacity: 0.5; cursor: not-allowed; }
 
@@ -203,12 +204,12 @@
       min-width: 0;
       padding: 9px 12px 9px 33px !important;
       font-size: 0.84rem !important;
-      background: rgba(30, 41, 59, 0.65) !important;
+      background: #F8FAFC !important;
     }
     .sort-select {
       padding: 9px 8px !important;
       font-size: 0.8rem !important;
-      background: rgba(30, 41, 59, 0.85) !important;
+      background: #F8FAFC !important;
       max-width: 115px;
     }
 
@@ -230,18 +231,22 @@
       gap: 6px;
       padding: 7px 14px;
       border-radius: 20px;
-      background: rgba(30, 41, 59, 0.8);
-      color: var(--muted);
+      background: #F8FAFC;
+      color: #475569;
       font-size: 0.82rem;
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      border: 1px solid #E2E8F0;
       white-space: nowrap;
     }
+    .cat-chip:hover {
+      border-color: #475569;
+      color: #0A0A0D;
+    }
     .cat-chip.active {
-      background: linear-gradient(135deg, #38bdf8, #818cf8);
-      color: #090d16;
+      background: #0A0A0D;
+      color: #FFFFFF;
       font-weight: 700;
-      border-color: transparent;
-      box-shadow: 0 2px 10px rgba(56, 189, 248, 0.3);
+      border-color: #0A0A0D;
+      box-shadow: 0 2px 8px rgba(10, 10, 13, 0.15);
     }
     .cat-del {
       display: inline-flex;
@@ -250,19 +255,27 @@
       width: 16px;
       height: 16px;
       border-radius: 50%;
-      background: rgba(0, 0, 0, 0.25);
+      background: rgba(10, 10, 13, 0.12);
       color: inherit;
       font-size: 0.75rem;
       margin-left: 2px;
+    }
+    .cat-chip.active .cat-del {
+      background: rgba(255, 255, 255, 0.2);
     }
     .btn-new-cat {
       padding: 7px 12px;
       border-radius: 20px;
       background: transparent;
-      color: var(--primary);
-      border: 1px dashed rgba(56, 189, 248, 0.5);
+      color: #475569;
+      border: 1px dashed #475569;
       font-size: 0.82rem;
       white-space: nowrap;
+    }
+    .btn-new-cat:hover {
+      background: #F8FAFC;
+      color: #0A0A0D;
+      border-color: #0A0A0D;
     }
 
     /* Thanh công cụ Chọn nhiều */
@@ -271,8 +284,8 @@
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-      background: rgba(15, 23, 42, 0.92);
-      border: 1px solid rgba(56, 189, 248, 0.35);
+      background: #F8FAFC;
+      border: 1px solid #0A0A0D;
       padding: 9px 12px;
       border-radius: 12px;
       margin-bottom: 10px;
@@ -295,13 +308,17 @@
       padding: 6px 10px;
       border-radius: 8px;
       font-size: 0.78rem;
-      background: #1e293b;
-      color: var(--text);
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: #FFFFFF;
+      color: #0A0A0D;
+      border: 1px solid #CBD5E1;
     }
-    .batch-btn.move { color: var(--primary); border-color: rgba(56, 189, 248, 0.35); }
-    .batch-btn.dl { color: var(--success); border-color: rgba(16, 185, 129, 0.35); }
-    .batch-btn.del { color: #fda4af; background: rgba(244, 63, 94, 0.2); border-color: rgba(244, 63, 94, 0.4); }
+    .batch-btn:hover:not(:disabled) {
+      border-color: #475569;
+      background: #F1F5F9;
+    }
+    .batch-btn.move { color: #0A0A0D; border-color: #475569; }
+    .batch-btn.dl { color: #0A0A0D; border-color: #475569; }
+    .batch-btn.del { color: #DC2626; background: #FEF2F2; border-color: #FECACA; }
     .batch-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
     /* Danh sách bài hát */
@@ -321,29 +338,31 @@
       gap: 10px;
     }
     .track-item {
-      background: var(--card);
-      backdrop-filter: blur(10px);
+      background: #F8FAFC;
       padding: 10px 12px;
       border-radius: 14px;
       display: flex;
       align-items: center;
       gap: 10px;
-      border: 1px solid rgba(255, 255, 255, 0.06);
+      border: 1px solid #E2E8F0;
       transition: all 0.25s ease;
       animation: fadeSlideUp 0.25s ease forwards;
+    }
+    .track-item:hover {
+      border-color: #CBD5E1;
     }
     @keyframes fadeSlideUp {
       from { opacity: 0; transform: translateY(6px); }
       to { opacity: 1; transform: translateY(0); }
     }
     .track-item.active {
-      border-color: rgba(56, 189, 248, 0.5);
-      background: linear-gradient(90deg, rgba(56, 189, 248, 0.14), rgba(30, 41, 59, 0.85));
-      box-shadow: 0 4px 16px rgba(56, 189, 248, 0.12);
+      border-color: #0A0A0D;
+      background: #F1F5F9;
+      box-shadow: 0 4px 12px rgba(10, 10, 13, 0.08);
     }
     .track-item.selected-item {
-      border-color: var(--primary);
-      background: rgba(56, 189, 248, 0.12);
+      border-color: #0A0A0D;
+      background: #F1F5F9;
     }
 
     .drag-handle {
@@ -355,30 +374,30 @@
       user-select: none;
       flex-shrink: 0;
     }
-    .drag-handle:active { cursor: grabbing; color: var(--primary); }
+    .drag-handle:active { cursor: grabbing; color: #0A0A0D; }
     .track-item.dragging {
       opacity: 0.45;
-      border-color: var(--primary);
-      background: rgba(56, 189, 248, 0.18);
+      border-color: #0A0A0D;
+      background: #E2E8F0;
     }
 
     .select-check {
       width: 22px;
       height: 22px;
       border-radius: 50%;
-      border: 2px solid var(--muted);
+      border: 2px solid #475569;
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
       font-size: 0.75rem;
-      color: #090d16;
+      color: #FFFFFF;
       font-weight: 800;
       cursor: pointer;
     }
     .select-check.checked {
-      background: var(--primary);
-      border-color: var(--primary);
+      background: #0A0A0D;
+      border-color: #0A0A0D;
     }
 
     .cover-wrap {
@@ -392,13 +411,14 @@
       height: 100%;
       border-radius: 10px;
       object-fit: cover;
-      background: #1e293b;
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
     }
 
     .eq-bars {
       position: absolute;
       inset: 0;
-      background: rgba(9, 13, 22, 0.6);
+      background: rgba(10, 10, 13, 0.58);
       border-radius: 10px;
       display: none;
       align-items: flex-end;
@@ -410,12 +430,12 @@
     .eq-bars span {
       width: 3px;
       height: 6px;
-      background: var(--primary);
+      background: #FFFFFF;
       border-radius: 2px;
       animation: eqBounce 0.8s ease-in-out infinite;
     }
-    .eq-bars span:nth-child(2) { animation-delay: 0.2s; background: #818cf8; }
-    .eq-bars span:nth-child(3) { animation-delay: 0.4s; background: var(--accent); }
+    .eq-bars span:nth-child(2) { animation-delay: 0.2s; background: #E2E8F0; }
+    .eq-bars span:nth-child(3) { animation-delay: 0.4s; background: #FFFFFF; }
     @keyframes eqBounce {
       0%, 100% { height: 5px; }
       50% { height: 18px; }
@@ -434,7 +454,7 @@
       text-overflow: ellipsis;
       color: var(--text);
     }
-    .track-item.active .track-title { color: var(--primary); }
+    .track-item.active .track-title { color: #0A0A0D; font-weight: 700; }
     .track-meta {
       display: flex;
       align-items: center;
@@ -452,8 +472,8 @@
       font-size: 0.66rem;
       padding: 1px 6px;
       border-radius: 6px;
-      background: rgba(129, 140, 248, 0.18);
-      color: #a5b4fc;
+      background: #E2E8F0;
+      color: #475569;
       white-space: nowrap;
       flex-shrink: 0;
     }
@@ -470,13 +490,13 @@
       font-size: 0.88rem;
       border-radius: 8px;
     }
-    .btn-icon:hover { background: rgba(255, 255, 255, 0.08); color: var(--text); }
-    .btn-del:hover { color: var(--accent); }
+    .btn-icon:hover { background: #E2E8F0; color: #0A0A0D; }
+    .btn-del:hover { color: #DC2626; background: #FEF2F2; }
 
     /* Bảng điều khiển âm thanh nâng cao */
     .fx-drawer {
-      background: rgba(15, 23, 42, 0.96);
-      border: 1px solid rgba(56, 189, 248, 0.25);
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
       border-radius: 14px;
       padding: 12px;
       margin-bottom: 10px;
@@ -496,21 +516,25 @@
     .fx-label { color: var(--muted); font-weight: 600; font-size: 0.78rem; }
     .fx-btns { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
     .fx-btn {
-      background: #1e293b;
+      background: #F8FAFC;
       color: var(--text);
       padding: 6px 10px;
       border-radius: 8px;
       font-size: 0.78rem;
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      border: 1px solid #E2E8F0;
+    }
+    .fx-btn:hover {
+      border-color: #475569;
     }
     .fx-btn.on {
-      background: rgba(56, 189, 248, 0.2);
-      border-color: var(--primary);
-      color: var(--primary);
+      background: #0A0A0D;
+      border-color: #0A0A0D;
+      color: #FFFFFF;
     }
     .fx-btn.export-cut {
-      background: linear-gradient(135deg, #10b981, #059669);
-      color: #052e16;
+      background: #0A0A0D;
+      color: #FFFFFF;
+      border-color: #0A0A0D;
       font-weight: 700;
     }
 
@@ -520,13 +544,13 @@
       bottom: 0;
       left: 0;
       right: 0;
-      background: rgba(9, 13, 22, 0.94);
+      background: rgba(248, 250, 252, 0.96);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
-      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      border-top: 1px solid #E2E8F0;
       padding: 12px 16px 16px;
       z-index: 100;
-      box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 -8px 24px rgba(10, 10, 13, 0.08);
       overflow: hidden;
     }
 
@@ -537,19 +561,18 @@
       height: 100%;
       z-index: 0;
       pointer-events: none;
-      opacity: 0.42;
-      filter: brightness(1.25) saturate(1.25); /* Tăng độ tươi và rực của màu neon */
+      opacity: 0.14;
       transition: opacity 0.4s ease;
     }
     .player-bar.is-playing #visualizer {
-      opacity: 0.72; /* Sáng rõ hơn hẳn khi nhạc chạy nhưng vẫn giữ khoảng an toàn cho nút */
+      opacity: 0.24;
     }
 
     .player-bar::after {
       content: '';
       position: absolute;
       inset: 0;
-      background: linear-gradient(to top, rgba(9, 13, 22, 0.5) 0%, rgba(9, 13, 22, 0.15) 100%);
+      background: linear-gradient(to top, rgba(248, 250, 252, 0.55) 0%, rgba(248, 250, 252, 0.15) 100%);
       z-index: 1;
       pointer-events: none;
     }
@@ -572,20 +595,20 @@
       width: 44px;
       height: 44px;
       border-radius: 50%;
-      background: radial-gradient(circle, #334155 28%, #0f172a 30%, #1e293b 65%, #090d16 100%);
-      border: 2px solid rgba(56, 189, 248, 0.4);
+      background: #FFFFFF;
+      border: 2px solid #0A0A0D;
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
       overflow: hidden;
-      box-shadow: 0 0 12px rgba(56, 189, 248, 0.15);
+      box-shadow: 0 2px 10px rgba(10, 10, 13, 0.12);
       animation: spinDisc 8s linear infinite;
       animation-play-state: paused;
     }
     .vinyl-disc.spinning {
       animation-play-state: running;
-      box-shadow: 0 0 18px rgba(56, 189, 248, 0.45);
+      box-shadow: 0 2px 14px rgba(10, 10, 13, 0.22);
     }
     .vinyl-disc img {
       width: 100%;
@@ -605,32 +628,34 @@
       font-size: 0.68rem;
       text-transform: uppercase;
       letter-spacing: 0.8px;
-      color: #cbd5e1;
-      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+      color: #475569;
       margin-bottom: 2px;
     }
     .now-playing {
       font-size: 0.88rem;
       font-weight: 600;
-      color: var(--text);
-      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95);
+      color: #0A0A0D;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
     .btn-fx-toggle {
-      background: rgba(15, 23, 42, 0.82);
-      color: var(--primary);
+      background: #FFFFFF;
+      color: #475569;
       padding: 6px 10px;
       border-radius: 10px;
       font-size: 0.76rem;
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      backdrop-filter: blur(6px);
+      border: 1px solid #E2E8F0;
+    }
+    .btn-fx-toggle:hover {
+      border-color: #475569;
+      color: #0A0A0D;
     }
     .btn-fx-toggle.active {
-      background: var(--primary);
-      color: #090d16;
+      background: #0A0A0D;
+      color: #FFFFFF;
+      border-color: #0A0A0D;
     }
 
     .progress-wrap {
@@ -638,13 +663,12 @@
       align-items: center;
       gap: 8px;
       font-size: 0.74rem;
-      color: #cbd5e1;
-      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+      color: #475569;
       margin-bottom: 10px;
     }
     input[type="range"] {
       flex: 1;
-      accent-color: var(--primary);
+      accent-color: #0A0A0D;
       height: 4px;
       border-radius: 4px;
       cursor: pointer;
@@ -659,7 +683,7 @@
     }
     .ctrl-btn {
       background: transparent;
-      color: var(--muted);
+      color: #475569;
       width: 40px;
       height: 40px;
       padding: 0;
@@ -672,8 +696,8 @@
       transition: color 0.2s, transform 0.15s, background 0.2s;
     }
     .ctrl-btn:hover {
-      color: var(--text);
-      background: rgba(255, 255, 255, 0.08);
+      color: #0A0A0D;
+      background: #E2E8F0;
     }
     .ctrl-btn svg {
       width: 20px;
@@ -681,7 +705,7 @@
       fill: currentColor;
     }
     .ctrl-btn.nav-btn {
-      color: var(--text);
+      color: #0A0A0D;
     }
     .ctrl-btn.nav-btn svg {
       width: 24px;
@@ -690,13 +714,13 @@
     .ctrl-btn.play-main {
       width: 52px;
       height: 52px;
-      background: #f8fafc;
-      color: #090d16;
-      box-shadow: 0 4px 16px rgba(248, 250, 252, 0.35);
+      background: #0A0A0D;
+      color: #FFFFFF;
+      box-shadow: 0 4px 14px rgba(10, 10, 13, 0.22);
     }
     .ctrl-btn.play-main:hover {
-      background: #ffffff;
-      color: #090d16;
+      background: #1e293b;
+      color: #FFFFFF;
       transform: scale(1.05);
     }
     .ctrl-btn.play-main svg {
@@ -704,18 +728,18 @@
       height: 24px;
     }
     .ctrl-btn.active-mode {
-      color: var(--primary);
-      background: rgba(56, 189, 248, 0.14);
+      color: #0A0A0D;
+      background: #E2E8F0;
     }
     .ctrl-btn.shuffle-on {
-      color: var(--primary);
-      background: rgba(56, 189, 248, 0.14);
+      color: #0A0A0D;
+      background: #E2E8F0;
     }
     /* Modals */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.75);
+      background: rgba(10, 10, 13, 0.45);
       backdrop-filter: blur(4px);
       display: none;
       align-items: center;
@@ -725,19 +749,19 @@
     }
     .modal-backdrop.open { display: flex; }
     .modal-box {
-      background: #1e293b;
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
       border-radius: 16px;
       padding: 18px;
       width: 100%;
       max-width: 350px;
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+      box-shadow: 0 20px 40px rgba(10, 10, 13, 0.16);
     }
     .modal-title {
       font-size: 1rem;
       font-weight: 700;
       margin-bottom: 12px;
-      color: var(--text);
+      color: #0A0A0D;
     }
     .modal-list {
       display: flex;
@@ -750,24 +774,32 @@
     .modal-option {
       padding: 10px 12px;
       border-radius: 10px;
-      background: rgba(15, 23, 42, 0.7);
-      color: var(--text);
+      background: #F8FAFC;
+      color: #0A0A0D;
       text-align: left;
       font-size: 0.88rem;
-      border: 1px solid rgba(255, 255, 255, 0.06);
+      border: 1px solid #E2E8F0;
+    }
+    .modal-option:hover {
+      border-color: #475569;
+      background: #F1F5F9;
     }
     .modal-option.selected {
-      border-color: var(--primary);
-      background: rgba(56, 189, 248, 0.15);
-      color: var(--primary);
+      border-color: #0A0A0D;
+      background: #0A0A0D;
+      color: #FFFFFF;
     }
     .modal-close {
       width: 100%;
       padding: 10px;
       border-radius: 10px;
-      background: #334155;
-      color: var(--text);
+      background: #F1F5F9;
+      color: #0A0A0D;
+      border: 1px solid #E2E8F0;
       font-size: 0.88rem;
+    }
+    .modal-close:hover {
+      border-color: #475569;
     }
 
     .empty-state {
@@ -785,16 +817,7 @@
    <div class="header">
       <div style="display:flex; justify-content:space-between; align-items:center; width:100%;">
         <h1 style="margin:0; white-space:nowrap;">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="url(#tt-title-grad)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;">
-            <defs>
-              <linearGradient id="tt-title-grad" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stop-color="#38bdf8"/>
-                <stop offset="50%" stop-color="#818cf8"/>
-                <stop offset="100%" stop-color="#f43f5e"/>
-              </linearGradient>
-            </defs>
-            <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
-          </svg>
+          <img src="./logo.png" alt="TikTok Music" style="width:28px; height:28px; border-radius:8px; object-fit:cover; border:1px solid #E2E8F0; flex-shrink:0;">
           TikTok Music
         </h1>
         <button class="tool-pill" onclick="openSettingsModal()" title="Cài đặt hệ thống" style="flex:0 0 auto; width:38px; height:38px; padding:0; border-radius:10px;">
@@ -882,7 +905,7 @@
   <div class="modal-backdrop" id="backup-modal" onclick="closeModal('backup-modal')">
     <div class="modal-box" onclick="event.stopPropagation()">
       <div class="modal-title" style="display:flex;align-items:center;gap:8px;"><svg class="svg-icon" style="width:18px;height:18px;color:var(--primary);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> Sao lưu & Khôi phục dữ liệu</div>
-      <p style="font-size:0.8rem; color:#94a3b8; margin-bottom:12px; line-height:1.4;">
+      <p style="font-size:0.8rem; color:#475569; margin-bottom:12px; line-height:1.4;">
         Xuất toàn bộ danh sách nhạc và phân mục ra 1 file dự phòng để chuyển sang điện thoại khác hoặc cất lên Google Drive.
       </p>
       <div class="modal-list">
@@ -960,14 +983,14 @@
         <button class="btn-icon" onclick="closeSettingsModal()" style="display:inline-flex;align-items:center;justify-content:center;"><svg class="svg-icon" style="width:18px;height:18px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       </div>
 
-      <div class="fx-row" style="padding:10px 0; border-bottom:1px solid rgba(255,255,255,0.08);">
+      <div class="fx-row" style="padding:10px 0; border-bottom:1px solid #E2E8F0;">
         <span class="fx-label" style="display:inline-flex;align-items:center;gap:6px;"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg> Cân bằng âm lượng:</span>
         <div class="fx-btns">
           <button class="fx-btn on" id="btn-norm" onclick="toggleNormalizer()" style="width:68px; text-align:center;">Bật</button>
         </div>
       </div>
 
-      <div class="fx-row" style="padding:10px 0; border-bottom:1px solid rgba(255,255,255,0.08);">
+      <div class="fx-row" style="padding:10px 0; border-bottom:1px solid #E2E8F0;">
         <span class="fx-label" style="display:inline-flex;align-items:center;gap:6px;"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg> Tăng Bass (120Hz):</span>
         <div class="fx-btns">
           <button class="fx-btn" id="btn-bass" onclick="toggleBassBoost()" style="width:68px; text-align:center;">Tắt</button>
@@ -1275,7 +1298,7 @@
     }
 
     function setStatus(msg, isError = false, iconName = null) {
-      statusEl.style.color = isError ? '#f43f5e' : '#38bdf8';
+      statusEl.style.color = isError ? '#DC2626' : '#0A0A0D';
       statusEl.innerHTML = '';
       if (iconName && SVG_PATHS[iconName]) {
         statusEl.insertAdjacentHTML('beforeend', svgIcon(iconName, 14));
@@ -1882,9 +1905,9 @@ function openSettingsModal() {
         const segGap = 2 * dpr;
 
         const grad = ctx.createLinearGradient(0, canvas.height, canvas.width, 0);
-        grad.addColorStop(0, '#38bdf8');
-        grad.addColorStop(0.5, '#818cf8');
-        grad.addColorStop(1, '#f43f5e');
+        grad.addColorStop(0, '#0A0A0D');
+        grad.addColorStop(0.5, '#475569');
+        grad.addColorStop(1, '#0A0A0D');
         ctx.fillStyle = grad;
 
         for (let i = 0; i < barCount; i++) {
