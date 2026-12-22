@@ -1865,7 +1865,11 @@
     }
 
     async function removeTrack(id) {
+      const removedTrack = allTracks.find(t => t.id === id);
       await dbAction(STORE_TRACKS, 'readwrite', s => s.delete(id));
+      if (removedTrack && removedTrack.sourceUrl && window.QuickSaveBubble && window.__hasQuickSaveBubblePlugin?.()) {
+        window.QuickSaveBubble.forgetSavedUrl({ url: removedTrack.sourceUrl }).catch(() => {});
+      }
       if (id === currentTrackId) {
         audio.pause();
         audio.src = '';
@@ -2290,36 +2294,22 @@
     };
 
     window.drainPendingQuickSaveLinks = async function(immediateUrl = '') {
-      const queue = [];
-      if (window.QuickSaveBubble && window.__hasQuickSaveBubblePlugin?.()) {
-        try {
-          const res = await window.QuickSaveBubble.getAndClearPendingLinks();
-          if (res && Array.isArray(res.links)) {
-            for (const item of res.links) {
-              if (item && !queue.includes(item)) queue.push(item);
-            }
-          }
-        } catch (e) {
-          console.warn('[QuickSave] getAndClearPendingLinks failed:', e);
-        }
-      }
-      if (immediateUrl && !queue.includes(immediateUrl)) {
-        queue.push(immediateUrl);
-      }
-      for (const link of queue) {
-        await window.handleQuickSaveTikTokUrl(link);
+      // Luồng tải chính nay chạy ở tầng Native (NativeTikTokDownloader) và đồng bộ qua syncNativeTracks().
+      // Hàm này chỉ còn xử lý link được truyền trực tiếp (dự phòng).
+      if (immediateUrl) {
+        await window.handleQuickSaveTikTokUrl(immediateUrl);
       }
     };
 
     let isSyncingNativeTracks = false;
 
-    window.syncNativeDownloadedTracks = async function() {
+    window.syncNativeTracks = async function() {
       if (isSyncingNativeTracks) return;
       if (!window.QuickSaveBubble || !window.__hasQuickSaveBubblePlugin?.()) return;
       isSyncingNativeTracks = true;
       try {
         if (!db) await initDB();
-        const res = await window.QuickSaveBubble.getAndClearNativeTracks();
+        const res = await window.QuickSaveBubble.consumePendingTracks();
         const tracks = res && Array.isArray(res.tracks) ? res.tracks : [];
         if (tracks.length === 0) return;
 
@@ -2335,8 +2325,8 @@
         const targetCatId = selectedCatId === 'all' ? null : selectedCatId;
 
         for (const item of tracks) {
-          const localPath = item.localFilePath || '';
-          const normUrl = normalizeTikTokUrl(item.originalUrl || '');
+          const localPath = item.filePath || '';
+          const normUrl = normalizeTikTokUrl(item.sourceUrl || '');
           try {
             if (!localPath) continue;
             if (normUrl && existingUrls.has(normUrl)) {
@@ -2347,14 +2337,14 @@
               : localPath;
             const resp = await fetch(fileUrl);
             if (!resp.ok) throw new Error('HTTP ' + resp.status);
-            const audioBlob = await resp.blob();
+            const audioBlob = new Blob([await resp.arrayBuffer()], { type: 'audio/mpeg' });
 
             await dbAction(STORE_TRACKS, 'readwrite', s => s.add({
               title: item.title || 'Nhạc TikTok',
               author: item.author || 'TikTok Creator',
               cover: item.cover || '',
               blob: audioBlob,
-              sourceUrl: item.originalUrl || '',
+              sourceUrl: item.sourceUrl || '',
               categoryId: targetCatId,
               createdAt: item.createdAt || Date.now()
             }));
@@ -2378,7 +2368,7 @@
           setStatus(msg, false, 'check-circle');
         }
       } catch (err) {
-        console.warn('[QuickSave] syncNativeDownloadedTracks failed:', err);
+        console.warn('[QuickSave] syncNativeTracks failed:', err);
       } finally {
         isSyncingNativeTracks = false;
       }
@@ -2387,7 +2377,7 @@
     function onAppResumeOrReady() {
       refreshQuickSaveBubbleUI();
       if (db) {
-        window.syncNativeDownloadedTracks();
+        window.syncNativeTracks();
         window.drainPendingQuickSaveLinks();
       }
     }
@@ -2881,8 +2871,8 @@
         await renderPlaylist();
         restoreLastPlayback();
         checkSharedIncoming();
-        if (typeof window.syncNativeDownloadedTracks === 'function') {
-          window.syncNativeDownloadedTracks();
+        if (typeof window.syncNativeTracks === 'function') {
+          window.syncNativeTracks();
         }
         if (typeof window.drainPendingQuickSaveLinks === 'function') {
           window.drainPendingQuickSaveLinks();

@@ -1,6 +1,7 @@
 import { Capacitor, CapacitorHttp, registerPlugin } from '@capacitor/core';
 import { CapacitorUpdater } from '@capgo/capacitor-updater';
 import { Clipboard } from '@capacitor/clipboard';
+import { App } from '@capacitor/app';
 
 const QuickSaveBubble = registerPlugin('QuickSaveBubble');
 
@@ -23,9 +24,14 @@ window.__readClipboardText = async () => {
 };
 
 if (window.__isAndroidNative()) {
-  QuickSaveBubble.addListener('onNativeTrackSaved', () => {
-    if (typeof window.syncNativeDownloadedTracks === 'function') {
-      window.syncNativeDownloadedTracks();
+  QuickSaveBubble.addListener('onTrackDownloaded', () => {
+    if (typeof window.syncNativeTracks === 'function') {
+      window.syncNativeTracks();
+    }
+  });
+  App.addListener('appStateChange', ({ isActive }) => {
+    if (isActive && typeof window.onAppResumeOrReady === 'function') {
+      window.onAppResumeOrReady();
     }
   });
   QuickSaveBubble.addListener('onTikTokLinkCaptured', (data) => {

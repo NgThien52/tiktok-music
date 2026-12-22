@@ -21,6 +21,7 @@
   "homepage": "https://github.com/NgThien52/tiktok-music#readme",
   "dependencies": {
     "@capacitor/android": "^9.2.0",
+    "@capacitor/app": "^9.0.3",
     "@capacitor/cli": "^9.2.0",
     "@capacitor/clipboard": "^9.0.2",
     "@capacitor/core": "^9.2.0",

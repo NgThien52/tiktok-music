@@ -261,7 +261,7 @@ public class FloatingBubbleService extends Service {
             iconView.setVisibility(View.VISIBLE);
             iconView.setText("✓");
             resetStateRunnable = () -> applyState("idle");
-            mainHandler.postDelayed(resetStateRunnable, 1500);
+            mainHandler.postDelayed(resetStateRunnable, 2000);
         } else if ("error".equals(state)) {
             bubbleBg.setColor(Color.parseColor("#DC2626"));
             bubbleBg.setStroke(dp(1), Color.parseColor("#F87171"));
@@ -269,7 +269,7 @@ public class FloatingBubbleService extends Service {
             iconView.setVisibility(View.VISIBLE);
             iconView.setText("✕");
             resetStateRunnable = () -> applyState("idle");
-            mainHandler.postDelayed(resetStateRunnable, 1000);
+            mainHandler.postDelayed(resetStateRunnable, 2000);
         } else {
             bubbleBg.setColor(Color.parseColor("#141417"));
             bubbleBg.setStroke(dp(1), Color.parseColor("#3F3F46"));
