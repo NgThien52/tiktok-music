@@ -1740,28 +1740,62 @@
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
-    function playTrackById(id) {
+    let recoveryTimer = null;
+
+    function clearRecoveryTimer() {
+      if (recoveryTimer) {
+        clearTimeout(recoveryTimer);
+        recoveryTimer = null;
+      }
+    }
+
+    async function playTrackById(id) {
       const track = allTracks.find(t => t.id === id);
-      if (!track) return;
+      if (!track || !track.blob) return;
+      clearRecoveryTimer();
       isAdvancingTrack = false;
       clearAB();
       currentTrackId = id;
 
-      if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
-      currentObjectUrl = URL.createObjectURL(track.blob);
+      const prevObjectUrl = currentObjectUrl;
+      const nextObjectUrl = URL.createObjectURL(track.blob);
+      currentObjectUrl = nextObjectUrl;
 
-      audio.src = currentObjectUrl;
-      audio.playbackRate = parseFloat(document.getElementById('speed-slider').value) || 1;
-      updateMediaSession(track);
-      audio.play().catch((err) => console.warn('[Audio] play failed:', err));
+      // Giải phóng Blob URL cũ sau khi bài mới đã nạp xong để tránh tràn RAM
+      if (prevObjectUrl) {
+        let revoked = false;
+        const revokePrev = () => {
+          if (revoked) return;
+          revoked = true;
+          URL.revokeObjectURL(prevObjectUrl);
+        };
+        audio.addEventListener('loadeddata', revokePrev, { once: true });
+        audio.addEventListener('canplay', revokePrev, { once: true });
+        setTimeout(revokePrev, 1500);
+      }
 
       document.getElementById('now-playing').textContent = track.title;
       vinylCover.src = track.cover || './logo.png';
-
+      updateMediaSession(track, true);
       renderPlaylist();
+
+      audio.src = nextObjectUrl;
+      audio.load();
+      audio.playbackRate = parseFloat(document.getElementById('speed-slider').value) || 1;
+
+      try {
+        initAudioGraph();
+        if (audioCtx && audioCtx.state === 'suspended') {
+          await audioCtx.resume();
+        }
+        await audio.play();
+        updateMediaSession(track, true);
+      } catch (err) {
+        console.warn('[Audio] play failed:', err);
+      }
     }
 
-    function togglePlay() {
+    async function togglePlay() {
       const pool = visibleTracks.length > 0 ? visibleTracks : allTracks;
       if (!audio.src && pool.length > 0) {
         const startTrack = isShuffle
@@ -1769,8 +1803,19 @@
           : pool[0];
         return playTrackById(startTrack.id);
       }
-      if (audio.paused) audio.play();
-      else audio.pause();
+      if (audio.paused) {
+        try {
+          initAudioGraph();
+          if (audioCtx && audioCtx.state === 'suspended') {
+            await audioCtx.resume();
+          }
+          await audio.play();
+        } catch (err) {
+          console.warn('[Audio] resume failed:', err);
+        }
+      } else {
+        audio.pause();
+      }
     }
 
     function nextTrack() {
@@ -1829,6 +1874,31 @@
 
     audio.addEventListener('ended', handleTrackCompletion);
 
+    audio.addEventListener('playing', clearRecoveryTimer);
+
+    audio.addEventListener('error', () => {
+      if (currentTrackId === null || isAdvancingTrack) return;
+      clearRecoveryTimer();
+      recoveryTimer = setTimeout(() => {
+        recoveryTimer = null;
+        if (currentTrackId === null || isAdvancingTrack) return;
+        isAdvancingTrack = true;
+        nextTrack();
+      }, 300);
+    });
+
+    audio.addEventListener('stalled', () => {
+      if (currentTrackId === null || audio.paused || isAdvancingTrack || loopMode === 'one') return;
+      const nearEnd = Number.isFinite(audio.duration) && audio.duration > 0 && audio.currentTime >= audio.duration - 1.5;
+      if (!nearEnd && !audio.error) return;
+      clearRecoveryTimer();
+      recoveryTimer = setTimeout(() => {
+        recoveryTimer = null;
+        if (currentTrackId === null || isAdvancingTrack) return;
+        handleTrackCompletion();
+      }, 300);
+    });
+
     // ================= 6. CẮT ĐOẠN A-B, HIỆU ỨNG & SÓNG ÂM VISUALIZER =================
     let pointA = null;
     let pointB = null;
@@ -1883,11 +1953,11 @@
 
  let lastSavedSec = 0;
     audio.addEventListener('timeupdate', () => {
-      if (!audio.duration) return;
+      if (!Number.isFinite(audio.duration) || audio.duration <= 0) return;
       if (pointA !== null && pointB !== null && audio.currentTime >= pointB) {
         audio.currentTime = pointA;
       }
-      if (loopMode !== 'one' && audio.duration > 0 && audio.currentTime >= audio.duration - 0.25 && !audio.paused) {
+      if (loopMode !== 'one' && audio.currentTime >= audio.duration - 0.15 && !audio.paused) {
         handleTrackCompletion();
         return;
       }
@@ -2350,7 +2420,7 @@
       return `${m}:${s < 10 ? '0' : ''}${s}`;
     }
 
-    function updateMediaSession(track) {
+    function updateMediaSession(track, forcePlaying = false) {
       if ('mediaSession' in navigator) {
         const artSrc = track.cover || new URL('./logo.png', window.location.href).href;
         navigator.mediaSession.metadata = new MediaMetadata({
@@ -2358,8 +2428,8 @@
           artist: track.author || 'TikTok',
           artwork: [{ src: artSrc, sizes: '512x512', type: 'image/png' }]
         });
-        navigator.mediaSession.playbackState = audio.paused ? 'paused' : 'playing';
-        navigator.mediaSession.setActionHandler('play', () => audio.play());
+        navigator.mediaSession.playbackState = (forcePlaying || !audio.paused) ? 'playing' : 'paused';
+        navigator.mediaSession.setActionHandler('play', () => togglePlay());
         navigator.mediaSession.setActionHandler('pause', () => audio.pause());
         navigator.mediaSession.setActionHandler('nexttrack', nextTrack);
         navigator.mediaSession.setActionHandler('previoustrack', prevTrack);
