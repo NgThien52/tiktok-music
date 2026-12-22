@@ -1055,6 +1055,25 @@
           <button class="fx-btn" id="btn-shake" onclick="toggleShakeSkip()" style="width:68px; text-align:center;">Tắt</button>
         </div>
       </div>
+
+      <div id="quick-save-bubble-section" style="display:none; border-top:1px solid #27272A; margin-top:6px; padding-top:10px;">
+        <div class="fx-row" style="padding-bottom:8px;">
+          <span class="fx-label" style="display:inline-flex;align-items:center;gap:6px; color:#F4F4F5;"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8"/><path d="m8 12 4 4 4-4"/></svg> Bong bóng lưu nhanh 1 chạm:</span>
+          <div class="fx-btns">
+            <button class="fx-btn" id="btn-quick-bubble" onclick="toggleQuickSaveBubble()" style="width:68px; text-align:center;">Tắt</button>
+          </div>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:6px; font-size:0.75rem; color:#A1A1AA;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <span id="bubble-perm-overlay">Hiển thị trên ứng dụng khác: ...</span>
+            <button class="fx-btn" id="btn-req-overlay" onclick="requestBubbleOverlayPerm()" style="padding:4px 8px; font-size:0.72rem;">Cấp quyền</button>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <span id="bubble-perm-a11y">Dịch vụ Trợ năng (1 chạm): ...</span>
+            <button class="fx-btn" id="btn-req-a11y" onclick="requestBubbleA11yPerm()" style="padding:4px 8px; font-size:0.72rem;">Cấp quyền</button>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -1446,7 +1465,7 @@
 
         const targetCatId = selectedCatId === 'all' ? null : selectedCatId;
         await dbAction(STORE_TRACKS, 'readwrite', s => s.add({
-          title, author, cover, blob: audioBlob, categoryId: targetCatId, createdAt: Date.now()
+          title, author, cover, blob: audioBlob, sourceUrl: targetUrl, categoryId: targetCatId, createdAt: Date.now()
         }));
 
         urlInput.value = '';
@@ -2067,10 +2086,160 @@
 
     function openSettingsModal() {
       document.getElementById('settings-modal').classList.add('open');
+      refreshQuickSaveBubbleUI();
     }
     function closeSettingsModal() {
       document.getElementById('settings-modal').classList.remove('open');
     }
+
+    let quickBubbleState = { overlay: false, accessibility: false, running: false };
+
+    async function refreshQuickSaveBubbleUI() {
+      const section = document.getElementById('quick-save-bubble-section');
+      if (!section) return;
+      const isAndroid = typeof window.__isAndroidNative === 'function' && window.__isAndroidNative();
+      if (!isAndroid || !window.QuickSaveBubble) {
+        section.style.display = 'none';
+        return;
+      }
+      section.style.display = 'block';
+      try {
+        quickBubbleState = await window.QuickSaveBubble.checkPermissions();
+      } catch (e) {
+        return;
+      }
+
+      const btnToggle = document.getElementById('btn-quick-bubble');
+      const overlayEl = document.getElementById('bubble-perm-overlay');
+      const a11yEl = document.getElementById('bubble-perm-a11y');
+      const btnOverlay = document.getElementById('btn-req-overlay');
+      const btnA11y = document.getElementById('btn-req-a11y');
+
+      if (btnToggle) {
+        btnToggle.classList.toggle('on', !!quickBubbleState.running);
+        btnToggle.textContent = quickBubbleState.running ? 'Bật' : 'Tắt';
+      }
+      if (overlayEl) {
+        overlayEl.textContent = `Hiển thị trên ứng dụng khác: ${quickBubbleState.overlay ? 'Đã cấp' : 'Chưa cấp'}`;
+        overlayEl.style.color = quickBubbleState.overlay ? '#4ADE80' : '#A1A1AA';
+      }
+      if (btnOverlay) btnOverlay.style.display = quickBubbleState.overlay ? 'none' : 'inline-block';
+
+      if (a11yEl) {
+        a11yEl.textContent = `Dịch vụ Trợ năng (1 chạm): ${quickBubbleState.accessibility ? 'Đã bật' : 'Chưa bật'}`;
+        a11yEl.style.color = quickBubbleState.accessibility ? '#4ADE80' : '#A1A1AA';
+      }
+      if (btnA11y) btnA11y.style.display = quickBubbleState.accessibility ? 'none' : 'inline-block';
+    }
+
+    async function requestBubbleOverlayPerm() {
+      if (window.QuickSaveBubble) {
+        await window.QuickSaveBubble.requestOverlayPermission();
+      }
+    }
+
+    async function requestBubbleA11yPerm() {
+      if (window.QuickSaveBubble) {
+        await window.QuickSaveBubble.requestAccessibilityPermission();
+      }
+    }
+
+    async function toggleQuickSaveBubble() {
+      if (!window.QuickSaveBubble) return;
+      try {
+        quickBubbleState = await window.QuickSaveBubble.checkPermissions();
+        if (quickBubbleState.running) {
+          await window.QuickSaveBubble.stopBubble();
+        } else {
+          if (!quickBubbleState.overlay) {
+            setStatus('Hãy cấp quyền Hiển thị trên ứng dụng khác trước nhé.', true, 'alert-triangle');
+            await window.QuickSaveBubble.requestOverlayPermission();
+            return;
+          }
+          if (!quickBubbleState.accessibility) {
+            setStatus('Hãy bật Dịch vụ Trợ năng cho TikTok Music để dùng 1 chạm.', true, 'alert-triangle');
+            await window.QuickSaveBubble.requestAccessibilityPermission();
+            return;
+          }
+          await window.QuickSaveBubble.startBubble();
+        }
+        await refreshQuickSaveBubbleUI();
+      } catch (e) {
+        setStatus('Lỗi bong bóng lưu nhanh: ' + e.message, true, 'x-circle');
+      }
+    }
+
+    function normalizeTikTokUrl(url) {
+      return (url || '').trim().split('?')[0].replace(/\/+$/, '');
+    }
+
+    window.handleQuickSaveTikTokUrl = async function(rawUrl) {
+      const report = (status) => {
+        if (window.QuickSaveBubble) {
+          window.QuickSaveBubble.reportSaveResult({ status }).catch(() => {});
+        }
+      };
+
+      const urlMatch = (rawUrl || '').match(/https?:\/\/[^\s"'<>]+/);
+      if (!urlMatch) {
+        report('error');
+        return;
+      }
+
+      let targetUrl = urlMatch[0];
+      const iframeMatch = targetUrl.match(/\/player\/v1\/(\d{15,25})/);
+      if (iframeMatch) {
+        targetUrl = `https://www.tiktok.com/@tiktok/video/${iframeMatch[1]}`;
+      }
+      if (targetUrl.includes('/music/')) {
+        report('error');
+        return;
+      }
+
+      try {
+        const currentTracks = await dbAction(STORE_TRACKS, 'readonly', s => s.getAll());
+        const normalizedTarget = normalizeTikTokUrl(targetUrl);
+        const alreadyExists = currentTracks.some(
+          (t) => t.sourceUrl && normalizeTikTokUrl(t.sourceUrl) === normalizedTarget
+        );
+        if (alreadyExists) {
+          report('success');
+          return;
+        }
+
+        const apiUrl = `https://www.tikwm.com/api/?url=${encodeURIComponent(targetUrl)}`;
+        const json = await fetchTextOrJson(apiUrl, 'json');
+        if (json.code !== 0 || !json.data) {
+          throw new Error(json.msg || 'Không lấy được dữ liệu từ video này.');
+        }
+
+        const data = json.data;
+        const audioUrl = data.music_info?.play || data.music || data.play;
+        const title = data.music_info?.title || (data.title ? data.title.slice(0, 60) : `Nhạc TikTok #${Date.now().toString().slice(-4)}`);
+        const author = data.music_info?.author || data.author?.nickname || 'TikTok Creator';
+        const cover = data.music_info?.cover || data.cover || '';
+        if (!audioUrl) throw new Error('Không tìm thấy luồng âm thanh.');
+
+        const audioBlob = await fetchTextOrJson(audioUrl, 'blob');
+        const targetCatId = selectedCatId === 'all' ? null : selectedCatId;
+        await dbAction(STORE_TRACKS, 'readwrite', s => s.add({
+          title, author, cover, blob: audioBlob, sourceUrl: targetUrl, categoryId: targetCatId, createdAt: Date.now()
+        }));
+
+        await renderPlaylist();
+        setStatus(`Đã lưu nhanh: ${title}`, false, 'check-circle');
+        report('success');
+      } catch (err) {
+        console.warn('[QuickSave] Failed:', err);
+        report('error');
+      }
+    };
+
+    window.addEventListener('capacitorBridgeReady', refreshQuickSaveBubbleUI);
+    window.addEventListener('focus', refreshQuickSaveBubbleUI);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') refreshQuickSaveBubbleUI();
+    });
 
     function toggleLoudness() {
       isLoudnessOn = !isLoudnessOn;

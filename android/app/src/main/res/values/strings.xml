@@ -4,4 +4,5 @@
     <string name="title_activity_main">TikTok Music</string>
     <string name="package_name">com.ngthien.ttmusic</string>
     <string name="custom_url_scheme">com.ngthien.ttmusic</string>
+    <string name="accessibility_service_description">Cho phép TikTok Music tự động sao chép liên kết video TikTok bằng 1 chạm từ bong bóng nổi.</string>
 </resources>

@@ -1,6 +1,12 @@
-import { Capacitor, CapacitorHttp } from '@capacitor/core';
+import { Capacitor, CapacitorHttp, registerPlugin } from '@capacitor/core';
 import { CapacitorUpdater } from '@capgo/capacitor-updater';
 import { Clipboard } from '@capacitor/clipboard';
+
+const QuickSaveBubble = registerPlugin('QuickSaveBubble');
+
+window.QuickSaveBubble = QuickSaveBubble;
+window.__isAndroidNative = () =>
+  Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
 
 window.__readClipboardText = async () => {
   if (Capacitor.isNativePlatform()) {
@@ -12,6 +18,16 @@ window.__readClipboardText = async () => {
   }
   return '';
 };
+
+if (window.__isAndroidNative()) {
+  QuickSaveBubble.addListener('onTikTokLinkCaptured', (data) => {
+    if (data && data.url && typeof window.handleQuickSaveTikTokUrl === 'function') {
+      window.handleQuickSaveTikTokUrl(data.url);
+    }
+  });
+}
+
+window.dispatchEvent(new Event('capacitorBridgeReady'));
 
 const VERSION_URL = 'https://ngthien52.github.io/tiktok-music/version.json';
 
