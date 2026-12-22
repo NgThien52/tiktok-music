@@ -2152,6 +2152,15 @@
         a11yEl.style.color = quickBubbleState.accessibility ? '#4ADE80' : '#A1A1AA';
       }
       if (btnA11y) btnA11y.style.display = quickBubbleState.accessibility ? 'none' : 'inline-block';
+
+      // Tự động xóa dòng cảnh báo đỏ cũ trên màn hình chính khi quyền đã được bật xanh
+      const currentStatusText = statusEl ? (statusEl.textContent || '') : '';
+      if (
+        (quickBubbleState.accessibility && currentStatusText.includes('Trợ năng')) ||
+        (quickBubbleState.overlay && currentStatusText.includes('Hiển thị trên ứng dụng khác'))
+      ) {
+        statusEl.innerHTML = '';
+      }
     }
 
     async function requestBubbleOverlayPerm() {
@@ -2210,16 +2219,18 @@
       return (url || '').trim().split('?')[0].replace(/\/+$/, '');
     }
 
+    const quickSaveInFlight = new Set();
+
     window.handleQuickSaveTikTokUrl = async function(rawUrl) {
-      const report = (status) => {
+      const report = (success) => {
         if (window.QuickSaveBubble) {
-          window.QuickSaveBubble.reportSaveResult({ status }).catch(() => {});
+          window.QuickSaveBubble.notifySaveResult({ success: !!success }).catch(() => {});
         }
       };
 
       const urlMatch = (rawUrl || '').match(/https?:\/\/[^\s"'<>]+/);
       if (!urlMatch) {
-        report('error');
+        report(false);
         return;
       }
 
@@ -2229,18 +2240,22 @@
         targetUrl = `https://www.tiktok.com/@tiktok/video/${iframeMatch[1]}`;
       }
       if (targetUrl.includes('/music/')) {
-        report('error');
+        report(false);
         return;
       }
 
+      const normalizedTarget = normalizeTikTokUrl(targetUrl);
+      if (quickSaveInFlight.has(normalizedTarget)) return;
+      quickSaveInFlight.add(normalizedTarget);
+
       try {
+        if (!db) await initDB();
         const currentTracks = await dbAction(STORE_TRACKS, 'readonly', s => s.getAll());
-        const normalizedTarget = normalizeTikTokUrl(targetUrl);
         const alreadyExists = currentTracks.some(
           (t) => t.sourceUrl && normalizeTikTokUrl(t.sourceUrl) === normalizedTarget
         );
         if (alreadyExists) {
-          report('success');
+          report(true);
           return;
         }
 
@@ -2265,17 +2280,46 @@
 
         await renderPlaylist();
         setStatus(`Đã lưu nhanh: ${title}`, false, 'check-circle');
-        report('success');
+        report(true);
       } catch (err) {
         console.warn('[QuickSave] Failed:', err);
-        report('error');
+        report(false);
+      } finally {
+        quickSaveInFlight.delete(normalizedTarget);
       }
     };
 
-    window.addEventListener('capacitorBridgeReady', refreshQuickSaveBubbleUI);
-    window.addEventListener('focus', refreshQuickSaveBubbleUI);
+    window.drainPendingQuickSaveLinks = async function(immediateUrl = '') {
+      const queue = [];
+      if (window.QuickSaveBubble && window.__hasQuickSaveBubblePlugin?.()) {
+        try {
+          const res = await window.QuickSaveBubble.getAndClearPendingLinks();
+          if (res && Array.isArray(res.links)) {
+            for (const item of res.links) {
+              if (item && !queue.includes(item)) queue.push(item);
+            }
+          }
+        } catch (e) {
+          console.warn('[QuickSave] getAndClearPendingLinks failed:', e);
+        }
+      }
+      if (immediateUrl && !queue.includes(immediateUrl)) {
+        queue.push(immediateUrl);
+      }
+      for (const link of queue) {
+        await window.handleQuickSaveTikTokUrl(link);
+      }
+    };
+
+    function onAppResumeOrReady() {
+      refreshQuickSaveBubbleUI();
+      if (db) window.drainPendingQuickSaveLinks();
+    }
+
+    window.addEventListener('capacitorBridgeReady', onAppResumeOrReady);
+    window.addEventListener('focus', onAppResumeOrReady);
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') refreshQuickSaveBubbleUI();
+      if (document.visibilityState === 'visible') onAppResumeOrReady();
     });
 
     function toggleLoudness() {
@@ -2761,6 +2805,9 @@
         await renderPlaylist();
         restoreLastPlayback();
         checkSharedIncoming();
+        if (typeof window.drainPendingQuickSaveLinks === 'function') {
+          window.drainPendingQuickSaveLinks();
+        }
       })
       .catch((err) => {
         setStatus('Lỗi khởi tạo bộ nhớ: ' + err.message, true, 'x-circle');

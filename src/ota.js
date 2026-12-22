@@ -23,8 +23,11 @@ window.__readClipboardText = async () => {
 
 if (window.__isAndroidNative()) {
   QuickSaveBubble.addListener('onTikTokLinkCaptured', (data) => {
-    if (data && data.url && typeof window.handleQuickSaveTikTokUrl === 'function') {
-      window.handleQuickSaveTikTokUrl(data.url);
+    const capturedUrl = data && data.url ? data.url : '';
+    if (typeof window.drainPendingQuickSaveLinks === 'function') {
+      window.drainPendingQuickSaveLinks(capturedUrl);
+    } else if (capturedUrl && typeof window.handleQuickSaveTikTokUrl === 'function') {
+      window.handleQuickSaveTikTokUrl(capturedUrl);
     }
   });
 }

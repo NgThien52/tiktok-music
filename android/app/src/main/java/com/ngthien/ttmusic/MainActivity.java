@@ -31,6 +31,30 @@ public class MainActivity extends BridgeActivity {
         handleIncomingIntent(intent, true);
     }
 
+    @Override
+    public void onPause() {
+        super.onPause();
+        keepWebViewAliveIfBubbleRunning();
+    }
+
+    @Override
+    public void onStop() {
+        super.onStop();
+        keepWebViewAliveIfBubbleRunning();
+    }
+
+    private void keepWebViewAliveIfBubbleRunning() {
+        if (FloatingBubbleService.isRunning && getBridge() != null && getBridge().getWebView() != null) {
+            WebView webView = getBridge().getWebView();
+            webView.post(() -> {
+                try {
+                    webView.onResume();
+                    webView.resumeTimers();
+                } catch (Exception ignored) {}
+            });
+        }
+    }
+
     private void handleIncomingIntent(Intent intent, boolean dispatchImmediately) {
         if (intent == null) return;
         String action = intent.getAction();
