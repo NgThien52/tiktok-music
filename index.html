@@ -684,6 +684,7 @@
       margin-top: 4px;
     }
     .ctrl-btn {
+      position: relative;
       background: transparent;
       color: #A1A1AA;
       width: 40px;
@@ -695,7 +696,7 @@
       justify-content: center;
       border: none;
       box-shadow: none;
-      transition: color 0.2s, transform 0.15s, background 0.2s;
+      transition: color 0.2s, transform 0.15s, background 0.2s, box-shadow 0.2s;
     }
     .ctrl-btn:hover {
       color: #FFFFFF;
@@ -729,13 +730,28 @@
       width: 24px;
       height: 24px;
     }
-    .ctrl-btn.active-mode {
-      color: #FFFFFF;
-      background: #27272A;
-    }
+    .ctrl-btn.active-mode,
     .ctrl-btn.shuffle-on {
-      color: #FFFFFF;
-      background: #27272A;
+      background: #FFFFFF;
+      color: #09090B;
+      box-shadow: 0 2px 10px rgba(255, 255, 255, 0.25);
+    }
+    .ctrl-btn.active-mode:hover,
+    .ctrl-btn.shuffle-on:hover {
+      background: #E4E4E7;
+      color: #09090B;
+    }
+    .ctrl-btn.active-mode::after,
+    .ctrl-btn.shuffle-on::after {
+      content: '';
+      position: absolute;
+      bottom: -8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #FFFFFF;
     }
     /* Modals */
     .modal-backdrop {
@@ -1449,8 +1465,10 @@
     let visibleTracks = [];
     let currentTrackId = null;
     let currentObjectUrl = null;
-    let loopMode = 'one';
-    let isShuffle = false;
+    let loopMode = localStorage.getItem('tt_repeat_mode') || 'one';
+    if (!['one', 'all', 'off'].includes(loopMode)) loopMode = 'one';
+    let isShuffle = localStorage.getItem('tt_is_shuffle') === 'true';
+    let isAdvancingTrack = false;
 
     const audio = document.getElementById('audio-player');
     const playBtn = document.getElementById('btn-play');
@@ -1459,12 +1477,34 @@
     const seekBar = document.getElementById('seek-bar');
     const vinylDisc = document.getElementById('vinyl-disc');
     const vinylCover = document.getElementById('vinyl-cover');
-    audio.loop = true;
 
    const ICON_PLAY = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
     const ICON_PAUSE = '<svg viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>';
     const ICON_LOOP_ONE = '<svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4zm-4-2V9h-1l-2 1v1h1.5v4H13z"/></svg>';
     const ICON_LOOP_ALL = '<svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg>';
+
+    function applyPlaybackModesUI() {
+      shuffleBtn.classList.toggle('shuffle-on', isShuffle);
+      shuffleBtn.title = isShuffle ? 'Phát ngẫu nhiên: Bật' : 'Phát ngẫu nhiên: Tắt';
+
+      if (loopMode === 'one') {
+        audio.loop = true;
+        loopBtn.innerHTML = ICON_LOOP_ONE;
+        loopBtn.title = 'Lặp 1 bài';
+        loopBtn.classList.add('active-mode');
+      } else if (loopMode === 'all') {
+        audio.loop = false;
+        loopBtn.innerHTML = ICON_LOOP_ALL;
+        loopBtn.title = 'Lặp tất cả';
+        loopBtn.classList.add('active-mode');
+      } else {
+        audio.loop = false;
+        loopBtn.innerHTML = ICON_LOOP_ALL;
+        loopBtn.title = 'Tắt lặp lại';
+        loopBtn.classList.remove('active-mode');
+      }
+    }
+    applyPlaybackModesUI();
 
     function syncPlayUI(isPlaying) {
       const playerBar = document.getElementById('player-bar');
@@ -1477,12 +1517,17 @@
         vinylDisc.classList.remove('spinning');
         playerBar?.classList.remove('is-playing');
       }
+      if ('mediaSession' in navigator) {
+        navigator.mediaSession.playbackState = isPlaying ? 'playing' : 'paused';
+      }
       renderPlaylist();
     }
 
     audio.addEventListener('play', () => {
       initAudioGraph();
       if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      const activeTrack = allTracks.find(t => t.id === currentTrackId);
+      if (activeTrack) updateMediaSession(activeTrack);
       syncPlayUI(true);
     });
     audio.addEventListener('pause', () => syncPlayUI(false));
@@ -1490,22 +1535,19 @@
     function toggleLoopMode() {
       if (loopMode === 'one') {
         loopMode = 'all';
-        audio.loop = false;
-        loopBtn.innerHTML = ICON_LOOP_ALL;
-        loopBtn.title = 'Lặp tất cả';
-        loopBtn.classList.remove('active-mode');
+      } else if (loopMode === 'all') {
+        loopMode = 'off';
       } else {
         loopMode = 'one';
-        audio.loop = true;
-        loopBtn.innerHTML = ICON_LOOP_ONE;
-        loopBtn.title = 'Lặp 1 bài';
-        loopBtn.classList.add('active-mode');
       }
+      localStorage.setItem('tt_repeat_mode', loopMode);
+      applyPlaybackModesUI();
     }
 
     function toggleShuffle() {
       isShuffle = !isShuffle;
-      shuffleBtn.classList.toggle('shuffle-on', isShuffle);
+      localStorage.setItem('tt_is_shuffle', String(isShuffle));
+      applyPlaybackModesUI();
     }
 
     let dragSrcId = null;
@@ -1681,6 +1723,7 @@
     function playTrackById(id) {
       const track = allTracks.find(t => t.id === id);
       if (!track) return;
+      isAdvancingTrack = false;
       clearAB();
       currentTrackId = id;
 
@@ -1689,12 +1732,12 @@
 
       audio.src = currentObjectUrl;
       audio.playbackRate = parseFloat(document.getElementById('speed-slider').value) || 1;
-      audio.play();
+      updateMediaSession(track);
+      audio.play().catch((err) => console.warn('[Audio] play failed:', err));
 
       document.getElementById('now-playing').textContent = track.title;
       vinylCover.src = track.cover || './logo.png';
 
-      updateMediaSession(track);
       renderPlaylist();
     }
 
@@ -1747,9 +1790,24 @@
       renderPlaylist();
     }
 
-    audio.addEventListener('ended', () => {
-      if (loopMode === 'all') nextTrack();
-    });
+    function handleTrackCompletion() {
+      if (loopMode === 'one' || isAdvancingTrack) return;
+      const pool = visibleTracks.length > 0 ? visibleTracks : allTracks;
+      if (pool.length === 0) return;
+
+      if (loopMode === 'all') {
+        isAdvancingTrack = true;
+        nextTrack();
+      } else {
+        const curIdx = pool.findIndex(t => t.id === currentTrackId);
+        if (isShuffle || (curIdx >= 0 && curIdx + 1 < pool.length)) {
+          isAdvancingTrack = true;
+          nextTrack();
+        }
+      }
+    }
+
+    audio.addEventListener('ended', handleTrackCompletion);
 
     // ================= 6. CẮT ĐOẠN A-B, HIỆU ỨNG & SÓNG ÂM VISUALIZER =================
     let pointA = null;
@@ -1808,6 +1866,10 @@
       if (!audio.duration) return;
       if (pointA !== null && pointB !== null && audio.currentTime >= pointB) {
         audio.currentTime = pointA;
+      }
+      if (loopMode !== 'one' && audio.duration > 0 && audio.currentTime >= audio.duration - 0.25 && !audio.paused) {
+        handleTrackCompletion();
+        return;
       }
       seekBar.value = (audio.currentTime / audio.duration) * 100;
       document.getElementById('cur-time').textContent = formatTime(audio.currentTime);
@@ -2270,11 +2332,13 @@
 
     function updateMediaSession(track) {
       if ('mediaSession' in navigator) {
+        const artSrc = track.cover || new URL('./logo.png', window.location.href).href;
         navigator.mediaSession.metadata = new MediaMetadata({
-          title: track.title,
-          artist: track.author,
-          artwork: track.cover ? [{ src: track.cover, sizes: '512x512', type: 'image/jpeg' }] : []
+          title: track.title || 'TikTok Music',
+          artist: track.author || 'TikTok',
+          artwork: [{ src: artSrc, sizes: '512x512', type: 'image/png' }]
         });
+        navigator.mediaSession.playbackState = audio.paused ? 'paused' : 'playing';
         navigator.mediaSession.setActionHandler('play', () => audio.play());
         navigator.mediaSession.setActionHandler('pause', () => audio.pause());
         navigator.mediaSession.setActionHandler('nexttrack', nextTrack);
