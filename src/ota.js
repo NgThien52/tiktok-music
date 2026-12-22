@@ -9,6 +9,7 @@ window.__isAndroidNative = () =>
   Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
 window.__hasQuickSaveBubblePlugin = () =>
   window.__isAndroidNative() && Capacitor.isPluginAvailable('QuickSaveBubble');
+window.__convertFileSrc = (filePath) => Capacitor.convertFileSrc(filePath);
 
 window.__readClipboardText = async () => {
   if (Capacitor.isNativePlatform()) {
@@ -22,6 +23,11 @@ window.__readClipboardText = async () => {
 };
 
 if (window.__isAndroidNative()) {
+  QuickSaveBubble.addListener('onNativeTrackSaved', () => {
+    if (typeof window.syncNativeDownloadedTracks === 'function') {
+      window.syncNativeDownloadedTracks();
+    }
+  });
   QuickSaveBubble.addListener('onTikTokLinkCaptured', (data) => {
     const capturedUrl = data && data.url ? data.url : '';
     if (typeof window.drainPendingQuickSaveLinks === 'function') {

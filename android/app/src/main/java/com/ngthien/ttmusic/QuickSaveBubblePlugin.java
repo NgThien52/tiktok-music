@@ -13,13 +13,16 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import java.io.File;
 import org.json.JSONArray;
+import org.json.JSONObject;
 
 @CapacitorPlugin(name = "QuickSaveBubble")
 public class QuickSaveBubblePlugin extends Plugin {
     private static volatile QuickSaveBubblePlugin activeInstance = null;
     private static final String PREFS_NAME = "quick_save_bubble_prefs";
     private static final String KEY_PENDING_LINKS = "pending_tiktok_links";
+    private static final String KEY_NATIVE_TRACKS = "native_downloaded_tracks";
     private static final Object QUEUE_LOCK = new Object();
 
     @Override
@@ -116,6 +119,46 @@ public class QuickSaveBubblePlugin extends Plugin {
     }
 
     @PluginMethod
+    public void getAndClearNativeTracks(PluginCall call) {
+        JSArray tracks = new JSArray();
+        synchronized (QUEUE_LOCK) {
+            SharedPreferences prefs = getContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            String raw = prefs.getString(KEY_NATIVE_TRACKS, "[]");
+            try {
+                JSONArray arr = new JSONArray(raw);
+                for (int i = 0; i < arr.length(); i++) {
+                    JSONObject obj = arr.optJSONObject(i);
+                    if (obj != null) {
+                        tracks.put(JSObject.fromJSONObject(obj));
+                    }
+                }
+            } catch (Exception ignored) {}
+            prefs.edit().putString(KEY_NATIVE_TRACKS, "[]").apply();
+        }
+        JSObject result = new JSObject();
+        result.put("tracks", tracks);
+        call.resolve(result);
+    }
+
+    @PluginMethod
+    public void deleteNativeTrackFile(PluginCall call) {
+        String path = call.getString("path", "");
+        boolean deleted = false;
+        if (path != null && !path.isEmpty()) {
+            try {
+                File allowedDir = new File(getContext().getFilesDir(), "offline_tracks").getCanonicalFile();
+                File target = new File(path).getCanonicalFile();
+                if (target.getPath().startsWith(allowedDir.getPath()) && target.exists()) {
+                    deleted = target.delete();
+                }
+            } catch (Exception ignored) {}
+        }
+        JSObject res = new JSObject();
+        res.put("deleted", deleted);
+        call.resolve(res);
+    }
+
+    @PluginMethod
     public void notifySaveResult(PluginCall call) {
         Boolean success = call.getBoolean("success");
         String status = call.getString("status");
@@ -134,37 +177,63 @@ public class QuickSaveBubblePlugin extends Plugin {
         notifySaveResult(call);
     }
 
-    public static void enqueuePendingLink(Context context, String url) {
-        if (context == null || url == null || url.trim().isEmpty()) return;
-        String clean = url.trim();
+    private static String normalizeUrl(String url) {
+        if (url == null) return "";
+        String trimmed = url.trim();
+        int qIdx = trimmed.indexOf('?');
+        if (qIdx >= 0) trimmed = trimmed.substring(0, qIdx);
+        while (trimmed.endsWith("/")) {
+            trimmed = trimmed.substring(0, trimmed.length() - 1);
+        }
+        return trimmed;
+    }
+
+    public static boolean isNativeTrackQueued(Context context, String url) {
+        String norm = normalizeUrl(url);
+        if (context == null || norm.isEmpty()) return false;
         synchronized (QUEUE_LOCK) {
             SharedPreferences prefs = context.getApplicationContext()
                 .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-            String raw = prefs.getString(KEY_PENDING_LINKS, "[]");
+            String raw = prefs.getString(KEY_NATIVE_TRACKS, "[]");
             try {
                 JSONArray arr = new JSONArray(raw);
-                boolean exists = false;
                 for (int i = 0; i < arr.length(); i++) {
-                    if (clean.equals(arr.optString(i))) {
-                        exists = true;
-                        break;
+                    JSONObject obj = arr.optJSONObject(i);
+                    if (obj != null && norm.equals(normalizeUrl(obj.optString("originalUrl", "")))) {
+                        return true;
                     }
                 }
-                if (!exists) {
-                    arr.put(clean);
-                    prefs.edit().putString(KEY_PENDING_LINKS, arr.toString()).apply();
+            } catch (Exception ignored) {}
+        }
+        return false;
+    }
+
+    public static void enqueueNativeTrack(Context context, JSONObject trackMeta) {
+        if (context == null || trackMeta == null) return;
+        String norm = normalizeUrl(trackMeta.optString("originalUrl", ""));
+        synchronized (QUEUE_LOCK) {
+            SharedPreferences prefs = context.getApplicationContext()
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            String raw = prefs.getString(KEY_NATIVE_TRACKS, "[]");
+            try {
+                JSONArray arr = new JSONArray(raw);
+                for (int i = 0; i < arr.length(); i++) {
+                    JSONObject existing = arr.optJSONObject(i);
+                    if (existing != null && norm.equals(normalizeUrl(existing.optString("originalUrl", "")))) {
+                        return;
+                    }
                 }
+                arr.put(trackMeta);
+                prefs.edit().putString(KEY_NATIVE_TRACKS, arr.toString()).apply();
             } catch (Exception e) {
                 JSONArray arr = new JSONArray();
-                arr.put(clean);
-                prefs.edit().putString(KEY_PENDING_LINKS, arr.toString()).apply();
+                arr.put(trackMeta);
+                prefs.edit().putString(KEY_NATIVE_TRACKS, arr.toString()).apply();
             }
         }
     }
 
-    public static void notifyLinkCaptured(Context context, String url) {
-        enqueuePendingLink(context, url);
-
+    public static void notifyNativeTrackSaved(JSONObject trackMeta) {
         QuickSaveBubblePlugin plugin = activeInstance;
         if (plugin != null) {
             if (plugin.getBridge() != null && plugin.getBridge().getWebView() != null) {
@@ -176,12 +245,10 @@ public class QuickSaveBubblePlugin extends Plugin {
                     } catch (Exception ignored) {}
                 });
             }
-            JSObject payload = new JSObject();
-            payload.put("url", url);
-            plugin.notifyListeners("onTikTokLinkCaptured", payload, true);
-        } else {
-            // Link đã được lưu an toàn vào SharedPreferences; báo thành công để người dùng biết link đã nhận
-            FloatingBubbleService.updateState("success");
+            try {
+                JSObject payload = trackMeta != null ? JSObject.fromJSONObject(trackMeta) : new JSObject();
+                plugin.notifyListeners("onNativeTrackSaved", payload, true);
+            } catch (Exception ignored) {}
         }
     }
 }

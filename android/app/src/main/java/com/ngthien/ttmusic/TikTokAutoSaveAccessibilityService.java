@@ -134,7 +134,7 @@ public class TikTokAutoSaveAccessibilityService extends AccessibilityService {
         }
 
         if (capturedUrl != null && !capturedUrl.isEmpty()) {
-            QuickSaveBubblePlugin.notifyLinkCaptured(this, capturedUrl);
+            NativeTikTokDownloader.downloadAndSave(this, capturedUrl);
         } else {
             FloatingBubbleService.updateState("error");
         }
