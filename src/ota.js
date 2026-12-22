@@ -7,6 +7,8 @@ const QuickSaveBubble = registerPlugin('QuickSaveBubble');
 window.QuickSaveBubble = QuickSaveBubble;
 window.__isAndroidNative = () =>
   Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
+window.__hasQuickSaveBubblePlugin = () =>
+  window.__isAndroidNative() && Capacitor.isPluginAvailable('QuickSaveBubble');
 
 window.__readClipboardText = async () => {
   if (Capacitor.isNativePlatform()) {

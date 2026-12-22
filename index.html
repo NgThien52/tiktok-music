@@ -1028,49 +1028,52 @@
         <button class="btn-icon" onclick="closeSettingsModal()" style="display:inline-flex;align-items:center;justify-content:center;"><svg class="svg-icon" style="width:18px;height:18px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       </div>
 
-      <div class="fx-row" style="padding:10px 0; border-bottom:1px solid #27272A;">
-        <span class="fx-label" style="display:inline-flex;align-items:center;gap:6px;"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg> Tăng cường âm thanh (Loudness):</span>
-        <div class="fx-btns">
+      <div class="fx-row" style="padding:10px 0; border-bottom:1px solid #27272A; flex-wrap:nowrap; gap:10px;">
+        <span class="fx-label" style="display:inline-flex;align-items:center;gap:6px; white-space:nowrap; min-width:0; overflow:hidden; text-overflow:ellipsis;"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg> Tăng âm lượng (Loudness)</span>
+        <div class="fx-btns" style="flex-shrink:0;">
           <button class="fx-btn on" id="btn-loudness" onclick="toggleLoudness()" style="width:68px; text-align:center;">Bật</button>
         </div>
       </div>
 
-      <div class="fx-row" style="padding:10px 0; border-bottom:1px solid #27272A;">
-        <span class="fx-label" style="display:inline-flex;align-items:center;gap:6px;"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg> Cân bằng âm lượng:</span>
-        <div class="fx-btns">
+      <div class="fx-row" style="padding:10px 0; border-bottom:1px solid #27272A; flex-wrap:nowrap; gap:10px;">
+        <span class="fx-label" style="display:inline-flex;align-items:center;gap:6px; white-space:nowrap;"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg> Cân bằng âm lượng</span>
+        <div class="fx-btns" style="flex-shrink:0;">
           <button class="fx-btn on" id="btn-norm" onclick="toggleNormalizer()" style="width:68px; text-align:center;">Bật</button>
         </div>
       </div>
 
-      <div class="fx-row" style="padding:10px 0; border-bottom:1px solid #27272A;">
-        <span class="fx-label" style="display:inline-flex;align-items:center;gap:6px;"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg> Tăng Bass (120Hz):</span>
-        <div class="fx-btns">
+      <div class="fx-row" style="padding:10px 0; border-bottom:1px solid #27272A; flex-wrap:nowrap; gap:10px;">
+        <span class="fx-label" style="display:inline-flex;align-items:center;gap:6px; white-space:nowrap;"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg> Tăng Bass (120Hz)</span>
+        <div class="fx-btns" style="flex-shrink:0;">
           <button class="fx-btn" id="btn-bass" onclick="toggleBassBoost()" style="width:68px; text-align:center;">Tắt</button>
         </div>
       </div>
 
-      <div class="fx-row" style="padding:10px 0;">
-        <span class="fx-label" style="display:inline-flex;align-items:center;gap:6px;"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg> Lắc máy đổi bài:</span>
-        <div class="fx-btns">
+      <div class="fx-row" style="padding:10px 0; flex-wrap:nowrap; gap:10px;">
+        <span class="fx-label" style="display:inline-flex;align-items:center;gap:6px; white-space:nowrap;"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg> Lắc máy đổi bài</span>
+        <div class="fx-btns" style="flex-shrink:0;">
           <button class="fx-btn" id="btn-shake" onclick="toggleShakeSkip()" style="width:68px; text-align:center;">Tắt</button>
         </div>
       </div>
 
       <div id="quick-save-bubble-section" style="display:none; border-top:1px solid #27272A; margin-top:6px; padding-top:10px;">
-        <div class="fx-row" style="padding-bottom:8px;">
-          <span class="fx-label" style="display:inline-flex;align-items:center;gap:6px; color:#F4F4F5;"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8"/><path d="m8 12 4 4 4-4"/></svg> Bong bóng lưu nhanh 1 chạm:</span>
-          <div class="fx-btns">
+        <div class="fx-row" style="padding-bottom:10px; flex-wrap:nowrap; gap:10px;">
+          <span class="fx-label" style="display:inline-flex;align-items:center;gap:6px; color:#F4F4F5; white-space:nowrap; min-width:0; overflow:hidden; text-overflow:ellipsis;"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8"/><path d="m8 12 4 4 4-4"/></svg> Bong bóng lưu nhanh 1 chạm</span>
+          <div class="fx-btns" style="flex-shrink:0;">
             <button class="fx-btn" id="btn-quick-bubble" onclick="toggleQuickSaveBubble()" style="width:68px; text-align:center;">Tắt</button>
           </div>
         </div>
-        <div style="display:flex; flex-direction:column; gap:6px; font-size:0.75rem; color:#A1A1AA;">
+        <div id="bubble-apk-warning" style="display:none; font-size:0.74rem; color:#FBBF24; margin-bottom:8px; line-height:1.4;">
+          Hãy tải và cài đè bản TikTok-Music.apk mới nhất để kích hoạt tính năng này.
+        </div>
+        <div id="bubble-perms-list" style="display:flex; flex-direction:column; gap:8px; font-size:0.76rem; color:#A1A1AA;">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-            <span id="bubble-perm-overlay">Hiển thị trên ứng dụng khác: ...</span>
-            <button class="fx-btn" id="btn-req-overlay" onclick="requestBubbleOverlayPerm()" style="padding:4px 8px; font-size:0.72rem;">Cấp quyền</button>
+            <span id="bubble-perm-overlay" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Hiển thị trên ứng dụng khác</span>
+            <button class="fx-btn" id="btn-req-overlay" onclick="requestBubbleOverlayPerm()" style="padding:4px 10px; font-size:0.72rem; flex-shrink:0; white-space:nowrap;">Cấp quyền</button>
           </div>
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-            <span id="bubble-perm-a11y">Dịch vụ Trợ năng (1 chạm): ...</span>
-            <button class="fx-btn" id="btn-req-a11y" onclick="requestBubbleA11yPerm()" style="padding:4px 8px; font-size:0.72rem;">Cấp quyền</button>
+            <span id="bubble-perm-a11y" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Dịch vụ Trợ năng</span>
+            <button class="fx-btn" id="btn-req-a11y" onclick="requestBubbleA11yPerm()" style="padding:4px 10px; font-size:0.72rem; flex-shrink:0; white-space:nowrap;">Cấp quyền</button>
           </div>
         </div>
       </div>
@@ -2103,9 +2106,24 @@
         return;
       }
       section.style.display = 'block';
+
+      const warnEl = document.getElementById('bubble-apk-warning');
+      const permsList = document.getElementById('bubble-perms-list');
+      const hasPlugin = typeof window.__hasQuickSaveBubblePlugin === 'function' && window.__hasQuickSaveBubblePlugin();
+
+      if (!hasPlugin) {
+        if (warnEl) warnEl.style.display = 'block';
+        if (permsList) permsList.style.display = 'none';
+        return;
+      }
+      if (warnEl) warnEl.style.display = 'none';
+      if (permsList) permsList.style.display = 'flex';
+
       try {
         quickBubbleState = await window.QuickSaveBubble.checkPermissions();
       } catch (e) {
+        if (warnEl) warnEl.style.display = 'block';
+        if (permsList) permsList.style.display = 'none';
         return;
       }
 
@@ -2120,32 +2138,51 @@
         btnToggle.textContent = quickBubbleState.running ? 'Bật' : 'Tắt';
       }
       if (overlayEl) {
-        overlayEl.textContent = `Hiển thị trên ứng dụng khác: ${quickBubbleState.overlay ? 'Đã cấp' : 'Chưa cấp'}`;
+        overlayEl.textContent = quickBubbleState.overlay
+          ? 'Hiển thị trên ứng dụng khác (Đã cấp)'
+          : 'Hiển thị trên ứng dụng khác';
         overlayEl.style.color = quickBubbleState.overlay ? '#4ADE80' : '#A1A1AA';
       }
       if (btnOverlay) btnOverlay.style.display = quickBubbleState.overlay ? 'none' : 'inline-block';
 
       if (a11yEl) {
-        a11yEl.textContent = `Dịch vụ Trợ năng (1 chạm): ${quickBubbleState.accessibility ? 'Đã bật' : 'Chưa bật'}`;
+        a11yEl.textContent = quickBubbleState.accessibility
+          ? 'Dịch vụ Trợ năng (Đã bật)'
+          : 'Dịch vụ Trợ năng';
         a11yEl.style.color = quickBubbleState.accessibility ? '#4ADE80' : '#A1A1AA';
       }
       if (btnA11y) btnA11y.style.display = quickBubbleState.accessibility ? 'none' : 'inline-block';
     }
 
     async function requestBubbleOverlayPerm() {
-      if (window.QuickSaveBubble) {
+      if (!window.__hasQuickSaveBubblePlugin?.()) {
+        setStatus('Cần cài bản TikTok-Music.apk mới nhất để dùng tính năng này.', true, 'alert-triangle');
+        return;
+      }
+      try {
         await window.QuickSaveBubble.requestOverlayPermission();
+      } catch (e) {
+        setStatus('Không thể mở cài đặt quyền hiển thị.', true, 'x-circle');
       }
     }
 
     async function requestBubbleA11yPerm() {
-      if (window.QuickSaveBubble) {
+      if (!window.__hasQuickSaveBubblePlugin?.()) {
+        setStatus('Cần cài bản TikTok-Music.apk mới nhất để dùng tính năng này.', true, 'alert-triangle');
+        return;
+      }
+      try {
         await window.QuickSaveBubble.requestAccessibilityPermission();
+      } catch (e) {
+        setStatus('Không thể mở cài đặt Trợ năng.', true, 'x-circle');
       }
     }
 
     async function toggleQuickSaveBubble() {
-      if (!window.QuickSaveBubble) return;
+      if (!window.QuickSaveBubble || !window.__hasQuickSaveBubblePlugin?.()) {
+        setStatus('Cần cài bản TikTok-Music.apk mới nhất để bật bong bóng 1 chạm.', true, 'alert-triangle');
+        return;
+      }
       try {
         quickBubbleState = await window.QuickSaveBubble.checkPermissions();
         if (quickBubbleState.running) {
