@@ -13,7 +13,6 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        registerPlugin(QuickSaveBubblePlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
 
@@ -29,30 +28,6 @@ public class MainActivity extends BridgeActivity {
         super.onNewIntent(intent);
         setIntent(intent);
         handleIncomingIntent(intent, true);
-    }
-
-    @Override
-    public void onPause() {
-        super.onPause();
-        keepWebViewAliveIfBubbleRunning();
-    }
-
-    @Override
-    public void onStop() {
-        super.onStop();
-        keepWebViewAliveIfBubbleRunning();
-    }
-
-    private void keepWebViewAliveIfBubbleRunning() {
-        if (FloatingBubbleService.isRunning && getBridge() != null && getBridge().getWebView() != null) {
-            WebView webView = getBridge().getWebView();
-            webView.post(() -> {
-                try {
-                    webView.onResume();
-                    webView.resumeTimers();
-                } catch (Exception ignored) {}
-            });
-        }
     }
 
     private void handleIncomingIntent(Intent intent, boolean dispatchImmediately) {

@@ -1,16 +1,6 @@
-import { Capacitor, CapacitorHttp, registerPlugin } from '@capacitor/core';
+import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import { CapacitorUpdater } from '@capgo/capacitor-updater';
 import { Clipboard } from '@capacitor/clipboard';
-import { App } from '@capacitor/app';
-
-const QuickSaveBubble = registerPlugin('QuickSaveBubble');
-
-window.QuickSaveBubble = QuickSaveBubble;
-window.__isAndroidNative = () =>
-  Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
-window.__hasQuickSaveBubblePlugin = () =>
-  window.__isAndroidNative() && Capacitor.isPluginAvailable('QuickSaveBubble');
-window.__convertFileSrc = (filePath) => Capacitor.convertFileSrc(filePath);
 
 window.__readClipboardText = async () => {
   if (Capacitor.isNativePlatform()) {
@@ -22,29 +12,6 @@ window.__readClipboardText = async () => {
   }
   return '';
 };
-
-if (window.__isAndroidNative()) {
-  QuickSaveBubble.addListener('onTrackDownloaded', () => {
-    if (typeof window.syncNativeTracks === 'function') {
-      window.syncNativeTracks();
-    }
-  });
-  App.addListener('appStateChange', ({ isActive }) => {
-    if (isActive && typeof window.onAppResumeOrReady === 'function') {
-      window.onAppResumeOrReady();
-    }
-  });
-  QuickSaveBubble.addListener('onTikTokLinkCaptured', (data) => {
-    const capturedUrl = data && data.url ? data.url : '';
-    if (typeof window.drainPendingQuickSaveLinks === 'function') {
-      window.drainPendingQuickSaveLinks(capturedUrl);
-    } else if (capturedUrl && typeof window.handleQuickSaveTikTokUrl === 'function') {
-      window.handleQuickSaveTikTokUrl(capturedUrl);
-    }
-  });
-}
-
-window.dispatchEvent(new Event('capacitorBridgeReady'));
 
 const VERSION_URL = 'https://ngthien52.github.io/tiktok-music/version.json';
 
