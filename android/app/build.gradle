@@ -14,7 +14,7 @@ android {
         applicationId "com.ngthien.ttmusic"
         minSdkVersion rootProject.ext.minSdkVersion
         // Tăng versionCode +1 mỗi lần sửa mã nguồn native
-        versionCode 7
+        versionCode 8
         versionName "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
