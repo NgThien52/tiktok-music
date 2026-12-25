@@ -5,11 +5,13 @@ import android.os.Bundle;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import androidx.activity.EdgeToEdge;
+import androidx.activity.OnBackPressedCallback;
 import com.getcapacitor.BridgeActivity;
 import org.json.JSONObject;
 
 public class MainActivity extends BridgeActivity {
     private String pendingSharedText = null;
+    private OnBackPressedCallback backCallback;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -19,6 +21,31 @@ public class MainActivity extends BridgeActivity {
         if (getBridge() != null && getBridge().getWebView() != null) {
             getBridge().getWebView().addJavascriptInterface(new ShareBridge(), "AndroidShareBridge");
         }
+
+        backCallback = new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (getBridge() != null && getBridge().getWebView() != null) {
+                    WebView webView = getBridge().getWebView();
+                    webView.evaluateJavascript(
+                        "(function(){return typeof window.__handleHardwareBack==='function'?window.__handleHardwareBack():false;})()",
+                        result -> {
+                            if ("true".equals(result)) {
+                                return;
+                            }
+                            backCallback.setEnabled(false);
+                            getOnBackPressedDispatcher().onBackPressed();
+                            backCallback.setEnabled(true);
+                        }
+                    );
+                } else {
+                    backCallback.setEnabled(false);
+                    getOnBackPressedDispatcher().onBackPressed();
+                    backCallback.setEnabled(true);
+                }
+            }
+        };
+        getOnBackPressedDispatcher().addCallback(this, backCallback);
 
         handleIncomingIntent(getIntent(), false);
     }

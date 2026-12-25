@@ -1,7 +1,14 @@
 node_modules/
+dist/
 www/
 bundle.zip
+web-bundle.zip
+version.json
 gh-pages-dist/
+
+# Environment variables
+.env
+.env.*
 
 # Android build artifacts
 android/.gradle/

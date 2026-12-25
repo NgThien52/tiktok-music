@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>TikTok Music</title>
   <meta name="theme-color" content="#09090B">
   <style>
@@ -40,7 +40,7 @@
     .container {
       position: relative;
       z-index: 1;
-      padding: 14px 16px 260px;
+      padding: calc(14px + env(safe-area-inset-top, 0px)) 16px calc(260px + env(safe-area-inset-bottom, 0px));
       max-width: 600px;
       margin: 0 auto;
     }
@@ -557,7 +557,7 @@
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
       border-top: 1px solid #27272A;
-      padding: 12px 16px 16px;
+      padding: 12px 16px calc(16px + env(safe-area-inset-bottom, 0px));
       z-index: 100;
       box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.65);
       overflow: hidden;
@@ -2547,6 +2547,27 @@
         renderPlaylist();
       } catch (e) {}
     }
+    window.__handleHardwareBack = function() {
+      const modals = ['settings-modal', 'backup-modal', 'timer-modal', 'cat-modal'];
+      for (const id of modals) {
+        const el = document.getElementById(id);
+        if (el && el.classList.contains('open')) {
+          el.classList.remove('open');
+          return true;
+        }
+      }
+      const fxDrawer = document.getElementById('fx-drawer');
+      if (fxDrawer && fxDrawer.classList.contains('open')) {
+        toggleFxDrawer();
+        return true;
+      }
+      if (typeof isSelectMode !== 'undefined' && isSelectMode) {
+        toggleSelectMode(false);
+        return true;
+      }
+      return false;
+    };
+
     updateSettingsUI();
     initDB()
       .then(async () => {

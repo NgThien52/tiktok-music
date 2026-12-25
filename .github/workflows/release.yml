@@ -1,4 +1,4 @@
-name: Release Web, OTA & Android APK
+name: Release Web & Android APK
 
 on:
   push:
@@ -8,11 +8,49 @@ on:
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
 
 jobs:
-  release:
+  web:
     runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build web assets
+        run: npm run build
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./www
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+  android:
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -35,29 +73,6 @@ jobs:
       - name: Build web assets
         run: npm run build
 
-      - name: Package web, OTA bundle & version.json
-        run: |
-          rm -rf gh-pages-dist
-          mkdir -p gh-pages-dist
-          cp -r www/. gh-pages-dist/
-          (cd www && zip -r ../gh-pages-dist/bundle.zip .)
-          CHECKSUM=$(sha256sum gh-pages-dist/bundle.zip | awk '{print $1}')
-          cat <<EOF > gh-pages-dist/version.json
-          {
-            "version": "${{ github.run_number }}",
-            "url": "https://ngthien52.github.io/tiktok-music/bundle.zip",
-            "checksum": "${CHECKSUM}"
-          }
-          EOF
-          touch gh-pages-dist/.nojekyll
-
-      - name: Deploy Web & OTA to GitHub Pages
-        uses: peaceiris/actions-gh-pages@v4
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./gh-pages-dist
-          force_orphan: true
-
       - name: Sync Capacitor Android
         run: npx cap sync android
 
@@ -68,11 +83,26 @@ jobs:
           ./gradlew assembleDebug
           cp app/build/outputs/apk/debug/app-debug.apk ../TikTok-Music.apk
 
+      - name: Package OTA web-bundle.zip & version.json
+        run: |
+          (cd www && zip -r ../web-bundle.zip .)
+          CHECKSUM=$(sha256sum web-bundle.zip | awk '{print $1}')
+          cat <<EOF > version.json
+          {
+            "version": "${{ github.run_number }}",
+            "url": "https://github.com/NgThien52/tiktok-music/releases/latest/download/web-bundle.zip",
+            "checksum": "${CHECKSUM}"
+          }
+          EOF
+
       - name: Update latest GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
-          name: TikTok Music APK (Build ${{ github.run_number }})
+          name: TikTok Music (Build ${{ github.run_number }})
           make_latest: true
-          files: TikTok-Music.apk
           overwrite_files: true
+          files: |
+            TikTok-Music.apk
+            web-bundle.zip
+            version.json

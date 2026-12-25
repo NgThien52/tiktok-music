@@ -13,7 +13,11 @@ window.__readClipboardText = async () => {
   return '';
 };
 
-const VERSION_URL = 'https://ngthien52.github.io/tiktok-music/version.json';
+const VERSION_URL =
+  'https://github.com/NgThien52/tiktok-music/releases/latest/download/version.json';
+
+let isCheckingOta = false;
+let lastOtaCheckAt = 0;
 
 function showOtaToast(message) {
   let toast = document.getElementById('ota-update-toast');
@@ -22,7 +26,7 @@ function showOtaToast(message) {
     toast.id = 'ota-update-toast';
     Object.assign(toast.style, {
       position: 'fixed',
-      bottom: '24px',
+      bottom: 'calc(24px + env(safe-area-inset-bottom, 0px))',
       left: '50%',
       transform: 'translateX(-50%)',
       background: '#141417',
@@ -45,14 +49,21 @@ function showOtaToast(message) {
   toast.style.opacity = '1';
 }
 
-async function checkOtaUpdate() {
+async function checkOtaUpdate(force = false) {
   if (!Capacitor.isNativePlatform()) return;
+  if (isCheckingOta) return;
+
+  const now = Date.now();
+  if (!force && now - lastOtaCheckAt < 30000) return;
+
+  isCheckingOta = true;
+  lastOtaCheckAt = now;
 
   try {
     await CapacitorUpdater.notifyAppReady();
 
     const response = await CapacitorHttp.get({
-      url: `${VERSION_URL}?t=${Date.now()}`,
+      url: `${VERSION_URL}?t=${now}`,
     });
 
     const data =
@@ -78,11 +89,23 @@ async function checkOtaUpdate() {
     }
   } catch (err) {
     console.warn('[OTA] Update check failed:', err);
+  } finally {
+    isCheckingOta = false;
   }
 }
 
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', checkOtaUpdate);
+  document.addEventListener('DOMContentLoaded', () => checkOtaUpdate(true));
 } else {
-  checkOtaUpdate();
+  checkOtaUpdate(true);
 }
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    checkOtaUpdate(false);
+  }
+});
+
+window.addEventListener('focus', () => {
+  checkOtaUpdate(false);
+});
