@@ -1,4 +1,4 @@
-name: Build Android APK & OTA Bundle
+name: Release Web, OTA & Android APK
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 jobs:
-  build:
+  release:
     runs-on: ubuntu-latest
 
     steps:
@@ -35,18 +35,9 @@ jobs:
       - name: Build web assets
         run: npm run build
 
-      - name: Sync Capacitor Android
-        run: npx cap sync android
-
-      - name: Build & Sign APK
+      - name: Package web, OTA bundle & version.json
         run: |
-          chmod +x android/gradlew
-          cd android
-          ./gradlew assembleDebug
-          cp app/build/outputs/apk/debug/app-debug.apk ../TikTok-Music.apk
-
-      - name: Package OTA bundle & version.json
-        run: |
+          rm -rf gh-pages-dist
           mkdir -p gh-pages-dist
           cp -r www/. gh-pages-dist/
           (cd www && zip -r ../gh-pages-dist/bundle.zip .)
@@ -60,14 +51,24 @@ jobs:
           EOF
           touch gh-pages-dist/.nojekyll
 
-      - name: Deploy OTA & Web to gh-pages
+      - name: Deploy Web & OTA to GitHub Pages
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./gh-pages-dist
           force_orphan: true
 
-      - name: Upload APK to GitHub Releases
+      - name: Sync Capacitor Android
+        run: npx cap sync android
+
+      - name: Build & Sign Android APK
+        run: |
+          chmod +x android/gradlew
+          cd android
+          ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../TikTok-Music.apk
+
+      - name: Update latest GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
