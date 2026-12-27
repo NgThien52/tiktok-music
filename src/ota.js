@@ -19,7 +19,9 @@ const VERSION_URL =
 let isCheckingOta = false;
 let lastOtaCheckAt = 0;
 
-function showOtaToast(message) {
+let otaToastTimer = null;
+
+function showOtaToast(message, autoHideMs = 0) {
   let toast = document.getElementById('ota-update-toast');
   if (!toast) {
     toast = document.createElement('div');
@@ -45,8 +47,22 @@ function showOtaToast(message) {
     });
     document.body.appendChild(toast);
   }
+  if (otaToastTimer) {
+    clearTimeout(otaToastTimer);
+    otaToastTimer = null;
+  }
   toast.textContent = message;
   toast.style.opacity = '1';
+  if (autoHideMs > 0) {
+    otaToastTimer = setTimeout(() => {
+      toast.style.opacity = '0';
+    }, autoHideMs);
+  }
+}
+
+function hideOtaToast() {
+  const toast = document.getElementById('ota-update-toast');
+  if (toast) toast.style.opacity = '0';
 }
 
 async function checkOtaUpdate(force = false) {
@@ -58,6 +74,7 @@ async function checkOtaUpdate(force = false) {
 
   isCheckingOta = true;
   lastOtaCheckAt = now;
+  let startedDownload = false;
 
   try {
     await CapacitorUpdater.notifyAppReady();
@@ -78,6 +95,7 @@ async function checkOtaUpdate(force = false) {
     const remoteVersion = Number(data.version);
 
     if (Number.isFinite(remoteVersion) && remoteVersion > currentVersion) {
+      startedDownload = true;
       showOtaToast(`Đang cập nhật phiên bản mới (v${remoteVersion})...`);
       const bundle = await CapacitorUpdater.download({
         url: data.url,
@@ -89,6 +107,11 @@ async function checkOtaUpdate(force = false) {
     }
   } catch (err) {
     console.warn('[OTA] Update check failed:', err);
+    if (startedDownload) {
+      showOtaToast('Cập nhật thất bại, sẽ thử lại sau.', 3000);
+    } else {
+      hideOtaToast();
+    }
   } finally {
     isCheckingOta = false;
   }

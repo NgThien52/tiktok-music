@@ -1112,6 +1112,49 @@
       document.getElementById(id).classList.remove('open');
     }
 
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function blobToRawBase64(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          const res = typeof reader.result === 'string' ? reader.result : '';
+          const idx = res.indexOf(',');
+          resolve(idx >= 0 ? res.slice(idx + 1) : res);
+        };
+        reader.onerror = () => reject(reader.error || new Error('Không đọc được dữ liệu tệp.'));
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    async function saveBlobFile(blob, filename, mimeType) {
+      if (window.AndroidShareBridge && typeof window.AndroidShareBridge.saveBase64ToDownloads === 'function') {
+        const base64 = await blobToRawBase64(blob);
+        const ok = window.AndroidShareBridge.saveBase64ToDownloads(base64, filename, mimeType || blob.type || 'application/octet-stream');
+        if (!ok) {
+          throw new Error('Không thể lưu tệp vào thư mục Downloads trên thiết bị.');
+        }
+        return 'android';
+      }
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      return 'web';
+    }
+
     // ================= 2. CATEGORIES (MỤC NHẠC) =================
     let categories = [];
     let selectedCatId = 'all';
@@ -1135,7 +1178,7 @@
       categories.forEach(cat => {
         const chip = document.createElement('button');
         chip.className = `cat-chip ${selectedCatId === cat.id ? 'active' : ''}`;
-        chip.innerHTML = `<span>${cat.name}</span><span class="cat-del" onclick="deleteCategory(event, ${cat.id})">×</span>`;
+        chip.innerHTML = `<span>${escapeHtml(cat.name)}</span><span class="cat-del" onclick="deleteCategory(event, ${cat.id})">×</span>`;
         chip.onclick = () => selectCategory(cat.id);
         bar.appendChild(chip);
       });
@@ -1299,6 +1342,10 @@
         if (id === currentTrackId) {
           audio.pause();
           audio.src = '';
+          if (currentObjectUrl) {
+            URL.revokeObjectURL(currentObjectUrl);
+            currentObjectUrl = null;
+          }
           currentTrackId = null;
           clearAB();
           document.getElementById('now-playing').textContent = 'Chưa chọn bài hát';
@@ -1317,11 +1364,11 @@
       setStatus(`Đang tải xuống ${ids.length} tệp âm thanh...`, false, 'download');
 
       for (let i = 0; i < ids.length; i++) {
-        downloadTrack(ids[i]);
+        await downloadTrack(ids[i]);
         await new Promise(r => setTimeout(r, 350));
       }
       toggleSelectMode(false);
-      setStatus(`Đã gửi lệnh tải ${ids.length} tệp MP3 về máy!`, false, 'check-circle');
+      setStatus(`Đã lưu ${ids.length} tệp MP3 về máy!`, false, 'check-circle');
     }
 
     // ================= 4. LẤY NHẠC TIKTOK & NHẬP FILE MÁY =================
@@ -1632,7 +1679,7 @@
         const defaultCover = './logo.png';
         const catObj = categories.find(c => c.id === t.categoryId);
         const badgeHtml = (selectedCatId === 'all' && catObj)
-          ? `<span class="track-badge">${catObj.name}</span>`
+          ? `<span class="track-badge">${escapeHtml(catObj.name)}</span>`
           : '';
 
         const dragHandleHtml = canDrag
@@ -1658,13 +1705,13 @@
           ${dragHandleHtml}
           ${checkboxHtml}
           <div class="cover-wrap" onclick="${rowClickAction}">
-            <img class="track-cover" src="${t.cover || defaultCover}" onerror="this.src='${defaultCover}'">
+            <img class="track-cover" src="${escapeHtml(t.cover || defaultCover)}" onerror="this.src='${defaultCover}'">
             <div class="eq-bars"><span></span><span></span><span></span></div>
           </div>
           <div class="track-info" onclick="${rowClickAction}">
-            <div class="track-title">${t.title}</div>
+            <div class="track-title">${escapeHtml(t.title)}</div>
             <div class="track-meta">
-              <span class="track-author">${t.author}</span>
+              <span class="track-author">${escapeHtml(t.author)}</span>
               ${badgeHtml}
             </div>
           </div>
@@ -1726,18 +1773,16 @@
       }
     }
 
-    function downloadTrack(id) {
+    async function downloadTrack(id) {
       const track = allTracks.find(t => t.id === id);
       if (!track || !track.blob) return;
-      const url = URL.createObjectURL(track.blob);
-      const a = document.createElement('a');
       const safeName = track.title.replace(/[\\/:*?"<>|]/g, '_').trim() || `tiktok-audio-${id}`;
-      a.href = url;
-      a.download = `${safeName}.mp3`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      try {
+        await saveBlobFile(track.blob, `${safeName}.mp3`, 'audio/mpeg');
+        setStatus(`Đã tải: ${safeName}.mp3`, false, 'check-circle');
+      } catch (err) {
+        setStatus('Lỗi tải tệp: ' + err.message, true, 'x-circle');
+      }
     }
 
     let recoveryTimer = null;
@@ -1750,10 +1795,10 @@
     }
 
     async function playTrackById(id) {
+      isAdvancingTrack = false;
       const track = allTracks.find(t => t.id === id);
       if (!track || !track.blob) return;
       clearRecoveryTimer();
-      isAdvancingTrack = false;
       clearAB();
       currentTrackId = id;
 
@@ -1779,9 +1824,11 @@
       updateMediaSession(track, true);
       renderPlaylist();
 
+      const targetRate = parseFloat(document.getElementById('speed-slider').value) || 1;
       audio.src = nextObjectUrl;
+      audio.defaultPlaybackRate = targetRate;
+      audio.playbackRate = targetRate;
       audio.load();
-      audio.playbackRate = parseFloat(document.getElementById('speed-slider').value) || 1;
 
       try {
         initAudioGraph();
@@ -1789,6 +1836,7 @@
           await audioCtx.resume();
         }
         await audio.play();
+        audio.playbackRate = targetRate;
         updateMediaSession(track, true);
       } catch (err) {
         console.warn('[Audio] play failed:', err);
@@ -1847,6 +1895,10 @@
       if (id === currentTrackId) {
         audio.pause();
         audio.src = '';
+        if (currentObjectUrl) {
+          URL.revokeObjectURL(currentObjectUrl);
+          currentObjectUrl = null;
+        }
         currentTrackId = null;
         clearAB();
         document.getElementById('now-playing').textContent = 'Chưa chọn bài hát';
@@ -1916,8 +1968,14 @@
     function toggleFxDrawer() {
       const drawer = document.getElementById('fx-drawer');
       const btn = document.getElementById('btn-fx-toggle');
+      const container = document.querySelector('.container');
       const isOpen = drawer.classList.toggle('open');
       btn.classList.toggle('active', isOpen);
+      if (container) {
+        container.style.paddingBottom = isOpen
+          ? 'calc(400px + env(safe-area-inset-bottom, 0px))'
+          : 'calc(260px + env(safe-area-inset-bottom, 0px))';
+      }
     }
 
     function setPointA() {
@@ -1957,9 +2015,14 @@
       if (pointA !== null && pointB !== null && audio.currentTime >= pointB) {
         audio.currentTime = pointA;
       }
-      if (loopMode !== 'one' && audio.currentTime >= audio.duration - 0.15 && !audio.paused) {
-        handleTrackCompletion();
-        return;
+      if (pointA === null && pointB === null && loopMode !== 'one' && audio.currentTime >= audio.duration - 0.15 && !audio.paused) {
+        const pool = visibleTracks.length > 0 ? visibleTracks : allTracks;
+        const curIdx = pool.findIndex(t => t.id === currentTrackId);
+        const hasNext = loopMode === 'all' || isShuffle || (curIdx >= 0 && curIdx + 1 < pool.length);
+        if (hasNext) {
+          handleTrackCompletion();
+          return;
+        }
       }
       seekBar.value = (audio.currentTime / audio.duration) * 100;
       document.getElementById('cur-time').textContent = formatTime(audio.currentTime);
@@ -1983,13 +2046,8 @@
       const rate = parseFloat(val);
       document.getElementById('speed-slider').value = rate;
       document.getElementById('speed-val').textContent = rate.toFixed(2) + 'x';
+      audio.defaultPlaybackRate = rate;
       audio.playbackRate = rate;
-    }
-
-    function togglePreservePitch() {
-      preservePitch = !preservePitch;
-      audio.preservesPitch = preservePitch;
-      document.getElementById('btn-pitch').classList.toggle('on', preservePitch);
     }
 
     function applyAudioDynamics() {
@@ -2208,15 +2266,8 @@
         }
 
         const wavBlob = audioBufferToWav(trimmedBuf);
-        const url = URL.createObjectURL(wavBlob);
-        const a = document.createElement('a');
         const safeName = track.title.replace(/[\\/:*?"<>|]/g, '_').trim() || 'cut-audio';
-        a.href = url;
-        a.download = `${safeName}_cut.wav`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        await saveBlobFile(wavBlob, `${safeName}_cut.wav`, 'audio/wav');
         setStatus(`Đã tải đoạn cắt (${(endSec - startSec).toFixed(1)}s) về máy!`, false, 'check-circle');
       } catch (e) {
         setStatus('Lỗi cắt âm thanh: ' + e.message, true, 'x-circle');
@@ -2353,14 +2404,7 @@
         };
 
         const jsonBlob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
-        const url = URL.createObjectURL(jsonBlob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `TTMusic_Backup_${new Date().toISOString().slice(0, 10)}.json`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        await saveBlobFile(jsonBlob, `TTMusic_Backup_${new Date().toISOString().slice(0, 10)}.json`, 'application/json');
         setStatus(`Đã xuất file sao lưu (${trks.length} bài hát)!`, false, 'check-circle');
       } catch (e) {
         setStatus('Lỗi sao lưu: ' + e.message, true, 'x-circle');
