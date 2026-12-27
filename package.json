@@ -2,10 +2,12 @@
   "name": "ttmusic",
   "version": "1.0.0",
   "description": "",
-  "main": "src/ota.js",
+  "type": "module",
   "scripts": {
-    "build": "node scripts/build-web.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "test": "tsc --noEmit"
   },
   "repository": {
     "type": "git",
@@ -14,19 +16,30 @@
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "type": "commonjs",
   "bugs": {
     "url": "https://github.com/NgThien52/tiktok-music/issues"
   },
   "homepage": "https://github.com/NgThien52/tiktok-music#readme",
   "dependencies": {
     "@capacitor/android": "^9.2.0",
+    "@capacitor/app": "^9.0.3",
     "@capacitor/cli": "^9.2.0",
     "@capacitor/clipboard": "^9.0.2",
     "@capacitor/core": "^9.2.0",
-    "@capgo/capacitor-updater": "^9.1.6"
+    "@capgo/capacitor-updater": "^9.1.6",
+    "firebase": "^13.5.1",
+    "lucide-react": "^1.96.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "esbuild": "^0.28.2"
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "esbuild": "^0.28.2",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
   }
 }

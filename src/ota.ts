@@ -2,7 +2,7 @@ import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import { CapacitorUpdater } from '@capgo/capacitor-updater';
 import { Clipboard } from '@capacitor/clipboard';
 
-window.__readClipboardText = async () => {
+export async function readClipboardText(): Promise<string> {
   if (Capacitor.isNativePlatform()) {
     const res = await Clipboard.read();
     return res?.value || '';
@@ -11,17 +11,16 @@ window.__readClipboardText = async () => {
     return (await navigator.clipboard.readText()) || '';
   }
   return '';
-};
+}
 
 const VERSION_URL =
   'https://github.com/NgThien52/tiktok-music/releases/latest/download/version.json';
 
 let isCheckingOta = false;
 let lastOtaCheckAt = 0;
+let otaToastTimer: ReturnType<typeof setTimeout> | null = null;
 
-let otaToastTimer = null;
-
-function showOtaToast(message, autoHideMs = 0) {
+function showOtaToast(message: string, autoHideMs = 0) {
   let toast = document.getElementById('ota-update-toast');
   if (!toast) {
     toast = document.createElement('div');
@@ -31,15 +30,15 @@ function showOtaToast(message, autoHideMs = 0) {
       bottom: 'calc(24px + env(safe-area-inset-bottom, 0px))',
       left: '50%',
       transform: 'translateX(-50%)',
-      background: '#141417',
-      color: '#FFFFFF',
-      border: '1px solid #27272A',
+      background: '#222832',
+      color: '#F1F5F9',
+      border: '1px solid #384354',
       padding: '10px 18px',
       borderRadius: '999px',
       fontSize: '13px',
       fontWeight: '600',
       zIndex: '99999',
-      boxShadow: '0 8px 24px rgba(0, 0, 0, 0.55)',
+      boxShadow: '0 8px 24px rgba(15, 23, 42, 0.55)',
       backdropFilter: 'blur(8px)',
       pointerEvents: 'none',
       transition: 'opacity 0.25s ease',
@@ -55,7 +54,7 @@ function showOtaToast(message, autoHideMs = 0) {
   toast.style.opacity = '1';
   if (autoHideMs > 0) {
     otaToastTimer = setTimeout(() => {
-      toast.style.opacity = '0';
+      if (toast) toast.style.opacity = '0';
     }, autoHideMs);
   }
 }
@@ -65,7 +64,7 @@ function hideOtaToast() {
   if (toast) toast.style.opacity = '0';
 }
 
-async function checkOtaUpdate(force = false) {
+export async function checkOtaUpdate(force = false): Promise<void> {
   if (!Capacitor.isNativePlatform()) return;
   if (isCheckingOta) return;
 
@@ -117,18 +116,20 @@ async function checkOtaUpdate(force = false) {
   }
 }
 
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', () => checkOtaUpdate(true));
-} else {
-  checkOtaUpdate(true);
-}
-
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') {
-    checkOtaUpdate(false);
+export function initOtaUpdater(): void {
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => checkOtaUpdate(true));
+  } else {
+    checkOtaUpdate(true);
   }
-});
 
-window.addEventListener('focus', () => {
-  checkOtaUpdate(false);
-});
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      checkOtaUpdate(false);
+    }
+  });
+
+  window.addEventListener('focus', () => {
+    checkOtaUpdate(false);
+  });
+}

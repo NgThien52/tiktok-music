@@ -1,0 +1,78 @@
+@import "tailwindcss";
+
+:root {
+  --bg-main: #181C23;
+  --bg-card: #222832;
+  --bg-input: #2B3340;
+  --border-color: #384354;
+  --text-main: #F1F5F9;
+  --text-muted: #94A3B8;
+  --accent: #2563EB;
+  --accent-hover: #1D4ED8;
+  --accent-text: #F8FAFC;
+  --danger: #EF4444;
+}
+
+html.theme-light {
+  --bg-main: #E4E9F0;
+  --bg-card: #F8FAFC;
+  --bg-input: #EEF2F6;
+  --border-color: #CBD5E1;
+  --text-main: #0F172A;
+  --text-muted: #475569;
+  --accent: #2563EB;
+  --accent-hover: #1D4ED8;
+  --accent-text: #F8FAFC;
+  --danger: #DC2626;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+  background-color: var(--bg-main);
+  color: var(--text-main);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.scrollbar-none {
+  scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes spinDisc {
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+.vinyl-spinning {
+  animation: spinDisc 8s linear infinite;
+}
+
+@keyframes eqBounce {
+  0%,
+  100% {
+    height: 5px;
+  }
+  50% {
+    height: 18px;
+  }
+}
+
+.eq-bar-1 {
+  animation: eqBounce 0.8s ease-in-out infinite;
+}
+.eq-bar-2 {
+  animation: eqBounce 0.8s ease-in-out 0.2s infinite;
+}
+.eq-bar-3 {
+  animation: eqBounce 0.8s ease-in-out 0.4s infinite;
+}

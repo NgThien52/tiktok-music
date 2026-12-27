@@ -43,7 +43,7 @@ jobs:
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: ./www
+          path: ./dist
 
       - name: Deploy to GitHub Pages
         id: deployment
@@ -89,7 +89,7 @@ jobs:
 
       - name: Package OTA web-bundle.zip & version.json
         run: |
-          (cd www && zip -r ../web-bundle.zip .)
+          (cd dist && zip -r ../web-bundle.zip .)
           CHECKSUM=$(sha256sum web-bundle.zip | awk '{print $1}')
           cat <<EOF > version.json
           {
