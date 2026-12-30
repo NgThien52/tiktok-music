@@ -2,12 +2,17 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { App as CapacitorApp } from '@capacitor/app';
 import {
   Check,
+  CheckCircle2,
   CheckSquare,
+  ClipboardPaste,
   Clock,
   Download,
   Edit3,
   Folder,
   GripVertical,
+  Loader2,
+  Music,
+  Play,
   Plus,
   Save,
   Search,
@@ -63,6 +68,9 @@ export default function App() {
   const [urlInput, setUrlInput] = useState('');
   const [isFetching, setIsFetching] = useState(false);
   const [statusMsg, setStatusMsg] = useState<{ text: string; isError: boolean }>({ text: '', isError: false });
+  const [toastMsg, setToastMsg] = useState<{ text: string; isError: boolean } | null>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [brokenCovers, setBrokenCovers] = useState<Record<string, boolean>>({});
 
   // Multi-select
   const [isSelectMode, setIsSelectMode] = useState(false);
@@ -142,6 +150,11 @@ export default function App() {
 
   const setStatus = useCallback((text: string, isError = false) => {
     setStatusMsg({ text, isError });
+    if (text && !text.startsWith('Đang')) {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+      setToastMsg({ text, isError });
+      toastTimerRef.current = setTimeout(() => setToastMsg(null), 3200);
+    }
   }, []);
 
   // Theme application
@@ -241,9 +254,15 @@ export default function App() {
         const normalized = Math.pow(rawVal / 255, 1.35);
         const barHeight = Math.min(canvas.height * 0.85, normalized * (canvas.height * 0.85));
         const x = i * (barWidth + gap);
-        const alpha = (0.45 + 0.45 * (rawVal / 255)).toFixed(2);
-        const isLight = document.documentElement.classList.contains('theme-light');
-        ctx.fillStyle = isLight ? `rgba(51, 65, 85, ${alpha})` : `rgba(226, 232, 240, ${alpha})`;
+        const alpha = (0.42 + 0.48 * (rawVal / 255)).toFixed(2);
+        const ratio = i / Math.max(1, barCount - 1);
+        if (ratio < 0.35) {
+          ctx.fillStyle = `rgba(34, 211, 238, ${alpha})`;
+        } else if (ratio < 0.7) {
+          ctx.fillStyle = `rgba(168, 85, 247, ${alpha})`;
+        } else {
+          ctx.fillStyle = `rgba(244, 63, 94, ${alpha})`;
+        }
 
         let currentY = canvas.height;
         while (currentY > canvas.height - barHeight) {
@@ -520,7 +539,20 @@ export default function App() {
     };
 
     const onLoadedMeta = () => {
-      if (Number.isFinite(audio.duration)) setDuration(audio.duration);
+      if (Number.isFinite(audio.duration) && audio.duration > 0) {
+        setDuration(audio.duration);
+        const curId = currentTrackIdRef.current;
+        if (curId) {
+          const cur = tracksRef.current.find((t) => t.id === curId);
+          if (cur && !cur.durationSec) {
+            const updated = tracksRef.current.map((t) =>
+              t.id === curId ? { ...t, durationSec: Math.round(audio.duration) } : t,
+            );
+            setTracks(updated);
+            saveTracksLocal(updated);
+          }
+        }
+      }
       audio.playbackRate = playbackRateRef.current || 1;
     };
 
@@ -1258,23 +1290,54 @@ export default function App() {
           : 'calc(240px + env(safe-area-inset-bottom, 0px))',
       }}
     >
+      {/* Toast Notification */}
+      {toastMsg && (
+        <div
+          className="animate-fade-in-up fixed left-1/2 top-4 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold shadow-xl backdrop-blur-md"
+          style={{
+            backgroundColor: 'color-mix(in srgb, var(--bg-card) 92%, transparent)',
+            borderColor: toastMsg.isError ? 'var(--danger)' : 'var(--accent)',
+            color: toastMsg.isError ? 'var(--danger)' : 'var(--text-main)',
+            boxShadow: 'var(--surface-glow)',
+          }}
+        >
+          <CheckCircle2
+            className="h-4 w-4 shrink-0"
+            style={{ color: toastMsg.isError ? 'var(--danger)' : 'var(--accent)' }}
+          />
+          <span className="max-w-[75vw] truncate">{toastMsg.text}</span>
+        </div>
+      )}
+
       {/* Header */}
-      <header className="mb-3 flex flex-col gap-2.5">
-        <div className="flex items-center justify-between">
-          <h1 className="flex items-center gap-2 text-xl font-bold" style={{ color: 'var(--text-main)' }}>
+      <header className="mb-3.5 flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-2">
+          <h1 className="flex items-center gap-2.5 text-xl font-bold tracking-tight" style={{ color: 'var(--text-main)' }}>
             <img
               src="./logo.png?v=2"
               alt="TikTok Music"
-              className="h-7 w-7 rounded-lg border object-contain p-0.5"
-              style={{ borderColor: 'var(--border-color)', backgroundColor: 'var(--bg-card)' }}
+              className="h-8 w-8 rounded-xl border object-contain p-0.5 shadow-md transition-all duration-200 hover:scale-110 hover:-rotate-3"
+              style={{
+                borderColor: 'var(--border-color)',
+                backgroundColor: 'var(--bg-card)',
+                boxShadow: '0 0 14px rgba(34, 211, 238, 0.2)',
+              }}
             />
-            TikTok Music
+            <span
+              style={{
+                background: 'var(--tiktok-gradient)',
+                WebkitBackgroundClip: 'text',
+                WebkitTextFillColor: 'transparent',
+              }}
+            >
+              TikTok Music
+            </span>
           </h1>
           <div className="flex items-center gap-2">
             <button
               onClick={() => setIsSettingsModalOpen(true)}
               title="Trạng thái đồng bộ dữ liệu"
-              className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[11px] font-semibold transition"
+              className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[11px] font-semibold transition-all duration-200 hover:border-cyan-400/50 active:scale-95"
               style={{
                 backgroundColor: 'var(--bg-card)',
                 borderColor: 'var(--border-color)',
@@ -1283,24 +1346,33 @@ export default function App() {
             >
               <span
                 className={`h-2 w-2 rounded-full ${
-                  syncStatus === 'connected'
-                    ? 'bg-emerald-500'
-                    : syncStatus === 'error'
-                      ? 'bg-red-500'
-                      : 'bg-slate-400'
+                  isFetching
+                    ? 'animate-pulse bg-cyan-400'
+                    : syncStatus === 'connected'
+                      ? 'animate-pulse bg-emerald-400'
+                      : syncStatus === 'error'
+                        ? 'bg-rose-500'
+                        : 'animate-pulse bg-slate-400'
                 }`}
               />
-              {syncStatus === 'connected'
-                ? 'Đã đồng bộ'
-                : syncStatus === 'error'
-                  ? 'Lỗi đồng bộ'
-                  : 'Lưu trên máy'}
+              <span className="hidden xs:inline sm:inline">
+                {isFetching
+                  ? 'Đang lưu...'
+                  : syncStatus === 'connected'
+                    ? 'Đã đồng bộ'
+                    : syncStatus === 'error'
+                      ? 'Lỗi đồng bộ'
+                      : 'Lưu trên máy'}
+              </span>
+              <span className="xs:hidden sm:hidden">
+                {syncStatus === 'connected' ? 'Đồng bộ' : 'Lưu máy'}
+              </span>
             </button>
 
             <button
               onClick={() => setIsSettingsModalOpen(true)}
               title="Cài đặt & Đồng bộ"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border transition"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border transition-all duration-200 hover:border-cyan-400/50 hover:rotate-45 active:scale-95"
               style={{
                 backgroundColor: 'var(--bg-card)',
                 borderColor: 'var(--border-color)',
@@ -1312,59 +1384,61 @@ export default function App() {
           </div>
         </div>
 
-        <div className="grid grid-cols-4 gap-1.5">
+        <div className="grid grid-cols-4 gap-2">
           <button
             onClick={() => {
               setIsSelectMode((v) => !v);
               setSelectedIds(new Set());
             }}
-            className="inline-flex items-center justify-center gap-1 rounded-xl border py-2 text-xs font-semibold transition"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl border py-2 text-xs font-semibold shadow-sm transition-all duration-200 hover:border-cyan-400/60 active:scale-95"
             style={{
               backgroundColor: isSelectMode ? 'var(--accent)' : 'var(--bg-card)',
               borderColor: isSelectMode ? 'var(--accent)' : 'var(--border-color)',
               color: isSelectMode ? 'var(--accent-text)' : 'var(--text-main)',
             }}
           >
-            {isSelectMode ? <X className="h-3.5 w-3.5" /> : <CheckSquare className="h-3.5 w-3.5" />}
-            {isSelectMode ? 'Hủy' : 'Chọn'}
+            {isSelectMode ? <X className="h-4 w-4" /> : <CheckSquare className="h-4 w-4" />}
+            <span>{isSelectMode ? 'Hủy' : 'Chọn'}</span>
           </button>
 
           <button
             onClick={() => setIsTimerModalOpen(true)}
-            className="inline-flex items-center justify-center gap-1 rounded-xl border py-2 text-xs font-semibold transition"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl border py-2 text-xs font-semibold shadow-sm transition-all duration-200 hover:border-cyan-400/60 active:scale-95"
             style={{
               backgroundColor: timerRemainSec !== null ? 'var(--accent)' : 'var(--bg-card)',
               borderColor: timerRemainSec !== null ? 'var(--accent)' : 'var(--border-color)',
               color: timerRemainSec !== null ? 'var(--accent-text)' : 'var(--text-main)',
             }}
           >
-            <Clock className="h-3.5 w-3.5" />
-            {timerRemainSec !== null ? formatTime(timerRemainSec) : 'Hẹn giờ'}
+            <Clock className="h-4 w-4" />
+            <span>{timerRemainSec !== null ? formatTime(timerRemainSec) : 'Hẹn giờ'}</span>
           </button>
 
           <button
             onClick={() => localAudioInputRef.current?.click()}
-            className="inline-flex items-center justify-center gap-1 rounded-xl border py-2 text-xs font-semibold transition"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl border py-2 text-xs font-semibold shadow-sm transition-all duration-200 hover:border-cyan-400/60 active:scale-95"
             style={{
               backgroundColor: 'var(--bg-card)',
               borderColor: 'var(--border-color)',
               color: 'var(--text-main)',
             }}
           >
-            <Plus className="h-3.5 w-3.5" /> File
+            <Plus className="h-4 w-4" />
+            <span>File</span>
           </button>
 
           <button
             onClick={() => setIsBackupModalOpen(true)}
             title="Sao lưu / Khôi phục"
-            className="inline-flex items-center justify-center gap-1 rounded-xl border py-2 text-xs font-semibold transition"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl border py-2 text-xs font-semibold shadow-sm transition-all duration-200 hover:border-cyan-400/60 active:scale-95"
             style={{
               backgroundColor: 'var(--bg-card)',
               borderColor: 'var(--border-color)',
               color: 'var(--text-main)',
             }}
           >
-            <Save className="h-3.5 w-3.5" /> Lưu
+            <Save className="h-4 w-4" />
+            <span>Lưu</span>
           </button>
         </div>
       </header>
@@ -1389,21 +1463,23 @@ export default function App() {
       <div className="mb-2 flex gap-1.5">
         <button
           onClick={handlePaste}
-          className="rounded-xl border px-3 text-xs font-semibold transition"
+          title="Dán từ bộ nhớ tạm"
+          className="inline-flex items-center gap-1 rounded-xl border px-3 text-xs font-semibold transition-all duration-200 hover:border-cyan-400/60 active:scale-95"
           style={{
             backgroundColor: 'var(--bg-card)',
             borderColor: 'var(--border-color)',
             color: 'var(--text-main)',
           }}
         >
-          Dán
+          <ClipboardPaste className="h-3.5 w-3.5" />
+          <span>Dán</span>
         </button>
         <input
           type="text"
           value={urlInput}
           onChange={(e) => setUrlInput(e.target.value)}
           placeholder="Dán link video TikTok..."
-          className="min-w-0 flex-1 rounded-xl border px-3 py-2.5 text-sm outline-none transition"
+          className="min-w-0 flex-1 rounded-xl border px-3 py-2.5 text-sm outline-none transition-all duration-200 focus:border-cyan-400/70"
           style={{
             backgroundColor: 'var(--bg-input)',
             borderColor: 'var(--border-color)',
@@ -1413,20 +1489,33 @@ export default function App() {
         <button
           onClick={() => handleAddTrack()}
           disabled={isFetching}
-          className="rounded-xl px-3.5 text-xs font-semibold transition disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold text-slate-950 transition-all duration-200 hover:scale-[1.02] active:scale-95 disabled:opacity-60"
           style={{
-            backgroundColor: 'var(--accent)',
-            color: 'var(--accent-text)',
+            background: 'var(--tiktok-gradient)',
+            boxShadow: '0 0 18px rgba(34, 211, 238, 0.3), 0 0 12px rgba(244, 63, 94, 0.24)',
           }}
         >
-          {isFetching ? 'Đang lấy...' : 'Lấy nhạc'}
+          {isFetching && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+          <span>{isFetching ? 'Đang lấy...' : 'Lấy nhạc'}</span>
         </button>
       </div>
+
+      {isFetching && (
+        <div
+          className="mb-2 h-1 w-full overflow-hidden rounded-full"
+          style={{ backgroundColor: 'var(--bg-input)' }}
+        >
+          <div
+            className="animate-progress-slide h-full w-1/3 rounded-full"
+            style={{ background: 'var(--tiktok-gradient)' }}
+          />
+        </div>
+      )}
 
       {statusMsg.text && (
         <div
           className="mb-2.5 min-h-[18px] px-1 text-xs font-medium"
-          style={{ color: statusMsg.isError ? 'var(--danger)' : 'var(--text-main)' }}
+          style={{ color: statusMsg.isError ? 'var(--danger)' : 'var(--text-muted)' }}
         >
           {statusMsg.text}
         </div>
@@ -1476,11 +1565,12 @@ export default function App() {
             setSelectedPlaylistId('all');
             setSelectedIds(new Set());
           }}
-          className="shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition"
+          className="shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all duration-200 active:scale-95"
           style={{
-            backgroundColor: selectedPlaylistId === 'all' ? 'var(--accent)' : 'var(--bg-card)',
-            borderColor: selectedPlaylistId === 'all' ? 'var(--accent)' : 'var(--border-color)',
-            color: selectedPlaylistId === 'all' ? 'var(--accent-text)' : 'var(--text-muted)',
+            background: selectedPlaylistId === 'all' ? 'var(--tiktok-gradient)' : 'var(--bg-card)',
+            borderColor: selectedPlaylistId === 'all' ? 'transparent' : 'var(--border-color)',
+            color: selectedPlaylistId === 'all' ? '#0F172A' : 'var(--text-muted)',
+            boxShadow: selectedPlaylistId === 'all' ? '0 4px 14px rgba(34, 211, 238, 0.25)' : undefined,
           }}
         >
           Tất cả
@@ -1493,17 +1583,18 @@ export default function App() {
               setSelectedPlaylistId(pl.id);
               setSelectedIds(new Set());
             }}
-            className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition"
+            className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all duration-200 active:scale-95"
             style={{
-              backgroundColor: selectedPlaylistId === pl.id ? 'var(--accent)' : 'var(--bg-card)',
-              borderColor: selectedPlaylistId === pl.id ? 'var(--accent)' : 'var(--border-color)',
-              color: selectedPlaylistId === pl.id ? 'var(--accent-text)' : 'var(--text-muted)',
+              background: selectedPlaylistId === pl.id ? 'var(--tiktok-gradient)' : 'var(--bg-card)',
+              borderColor: selectedPlaylistId === pl.id ? 'transparent' : 'var(--border-color)',
+              color: selectedPlaylistId === pl.id ? '#0F172A' : 'var(--text-muted)',
+              boxShadow: selectedPlaylistId === pl.id ? '0 4px 14px rgba(34, 211, 238, 0.25)' : undefined,
             }}
           >
             <span>{pl.name}</span>
             <button
               onClick={(e) => deletePlaylist(e, pl.id)}
-              className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-slate-500/20 text-[11px]"
+              className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-slate-950/20 text-[11px]"
             >
               ×
             </button>
@@ -1512,7 +1603,7 @@ export default function App() {
 
         <button
           onClick={createPlaylist}
-          className="shrink-0 rounded-full border border-dashed px-3 py-1.5 text-xs font-semibold"
+          className="shrink-0 rounded-full border border-dashed px-3 py-1.5 text-xs font-semibold transition-all duration-200 hover:border-cyan-400/60 active:scale-95"
           style={{
             backgroundColor: 'var(--bg-card)',
             borderColor: 'var(--border-color)',
@@ -1612,22 +1703,56 @@ export default function App() {
       <div className="flex flex-col gap-2.5">
         {visibleTracks.length === 0 ? (
           <div
-            className="rounded-2xl border px-5 py-10 text-center text-sm"
+            className="animate-fade-in-up flex flex-col items-center rounded-2xl border px-5 py-10 text-center shadow-lg"
             style={{
               backgroundColor: 'var(--bg-card)',
               borderColor: 'var(--border-color)',
-              color: 'var(--text-muted)',
             }}
           >
-            Không có bài hát nào phù hợp.
-            <br />
-            Dán link TikTok hoặc bấm <b>+ File</b> ở góc trên để thêm nhạc!
+            <div
+              className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl text-slate-950 shadow-md"
+              style={{
+                background: 'var(--tiktok-gradient)',
+                boxShadow: 'var(--surface-glow)',
+              }}
+            >
+              <Music className="h-7 w-7" />
+            </div>
+            <div className="mb-1 text-sm font-bold" style={{ color: 'var(--text-main)' }}>
+              Chưa có bài hát nào
+            </div>
+            <p className="mb-4 max-w-[280px] text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+              Dán liên kết video TikTok hoặc chọn tệp MP3 có sẵn trên thiết bị để phát ngoại tuyến.
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <button
+                onClick={handlePaste}
+                className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-950 transition-all duration-200 hover:scale-[1.03] active:scale-95"
+                style={{ background: 'var(--tiktok-gradient)' }}
+              >
+                <ClipboardPaste className="h-3.5 w-3.5" />
+                Dán link TikTok
+              </button>
+              <button
+                onClick={() => localAudioInputRef.current?.click()}
+                className="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-all duration-200 hover:border-cyan-400/60 active:scale-95"
+                style={{
+                  backgroundColor: 'var(--bg-input)',
+                  borderColor: 'var(--border-color)',
+                  color: 'var(--text-main)',
+                }}
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Nhập file từ máy
+              </button>
+            </div>
           </div>
         ) : (
-          visibleTracks.map((t) => {
+          visibleTracks.map((t, index) => {
             const isCurrent = t.id === currentTrackId;
             const isSelected = isSelectMode && selectedIds.has(t.id);
             const catObj = activePlaylists.find((p) => t.playlistIds.includes(p.id));
+            const hasCover = Boolean(t.coverUrl) && !brokenCovers[t.id];
 
             return (
               <div
@@ -1646,10 +1771,12 @@ export default function App() {
                   }
                   dragSrcIdRef.current = null;
                 }}
-                className="flex items-center gap-2.5 rounded-2xl border p-2.5 transition"
+                className="group animate-fade-in-up flex items-center gap-2.5 rounded-2xl border p-2.5 shadow-sm transition-all duration-200 hover:border-cyan-400/50"
                 style={{
+                  animationDelay: `${Math.min(index * 25, 220)}ms`,
                   backgroundColor: isCurrent || isSelected ? 'var(--bg-input)' : 'var(--bg-card)',
                   borderColor: isCurrent || isSelected ? 'var(--accent)' : 'var(--border-color)',
+                  boxShadow: isCurrent ? '0 0 18px rgba(34, 211, 238, 0.16), 0 4px 12px rgba(15, 23, 42, 0.25)' : undefined,
                 }}
               >
                 {canDrag && (
@@ -1683,7 +1810,7 @@ export default function App() {
                       else next.add(t.id);
                       setSelectedIds(next);
                     }}
-                    className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2"
+                    className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition duration-150"
                     style={{
                       backgroundColor: isSelected ? 'var(--accent)' : 'transparent',
                       borderColor: isSelected ? 'var(--accent)' : 'var(--text-muted)',
@@ -1705,22 +1832,34 @@ export default function App() {
                       playTrackById(t.id);
                     }
                   }}
-                  className="relative h-11 w-11 shrink-0 cursor-pointer overflow-hidden rounded-xl border"
-                  style={{ borderColor: 'var(--border-color)', backgroundColor: 'var(--bg-input)' }}
+                  className="relative flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-xl border"
+                  style={{
+                    borderColor: isCurrent ? 'var(--accent)' : 'var(--border-color)',
+                    background: hasCover ? 'var(--bg-input)' : 'var(--tiktok-gradient)',
+                  }}
                 >
-                  <img
-                    src={t.coverUrl || './logo.png?v=2'}
-                    onError={(e) => {
-                      (e.currentTarget as HTMLImageElement).src = './logo.png?v=2';
-                    }}
-                    alt={t.title}
-                    className="h-full w-full object-cover"
-                  />
+                  {hasCover ? (
+                    <img
+                      src={t.coverUrl}
+                      onError={() => setBrokenCovers((prev) => ({ ...prev, [t.id]: true }))}
+                      alt={t.title}
+                      className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
+                    />
+                  ) : (
+                    <Music className="h-5 w-5 text-slate-950" />
+                  )}
+
+                  {!(isCurrent && isPlaying) && !isSelectMode && (
+                    <div className="absolute inset-0 flex items-center justify-center bg-slate-950/45 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+                      <Play className="ml-0.5 h-5 w-5 text-slate-100" />
+                    </div>
+                  )}
+
                   {isCurrent && isPlaying && (
                     <div className="absolute inset-0 flex items-end justify-center gap-0.5 bg-slate-950/60 pb-2.5">
-                      <span className="eq-bar-1 w-0.5 rounded bg-slate-200" />
-                      <span className="eq-bar-2 w-0.5 rounded bg-slate-400" />
-                      <span className="eq-bar-3 w-0.5 rounded bg-slate-200" />
+                      <span className="eq-bar-1 w-0.5 rounded bg-cyan-400" />
+                      <span className="eq-bar-2 w-0.5 rounded bg-purple-400" />
+                      <span className="eq-bar-3 w-0.5 rounded bg-rose-400" />
                     </div>
                   )}
                 </div>
@@ -1741,10 +1880,15 @@ export default function App() {
                   <div className="truncate text-sm font-semibold" style={{ color: 'var(--text-main)' }}>
                     {t.title}
                   </div>
-                  <div className="mt-0.5 flex items-center gap-1.5">
-                    <span className="truncate text-xs" style={{ color: 'var(--text-muted)' }}>
+                  <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                    <span className="max-w-[140px] truncate text-xs" style={{ color: 'var(--text-muted)' }}>
                       {t.author}
                     </span>
+                    {t.durationSec > 0 && (
+                      <span className="text-[11px] tabular-nums" style={{ color: 'var(--text-muted)' }}>
+                        • {formatTime(t.durationSec)}
+                      </span>
+                    )}
                     {selectedPlaylistId === 'all' && catObj && (
                       <span
                         className="shrink-0 rounded px-1.5 py-0.5 text-[10px]"
@@ -1761,28 +1905,28 @@ export default function App() {
                     <button
                       onClick={() => downloadTrackById(t)}
                       title="Tải file MP3"
-                      className="rounded-lg p-1.5 hover:bg-slate-500/15"
+                      className="rounded-lg p-1.5 transition duration-150 hover:bg-slate-500/15 active:scale-90"
                     >
                       <Download className="h-4 w-4" />
                     </button>
                     <button
                       onClick={() => setCatModalTrackIds([t.id])}
                       title="Chuyển mục"
-                      className="rounded-lg p-1.5 hover:bg-slate-500/15"
+                      className="rounded-lg p-1.5 transition duration-150 hover:bg-slate-500/15 active:scale-90"
                     >
                       <Folder className="h-4 w-4" />
                     </button>
                     <button
                       onClick={() => renameTrack(t)}
                       title="Đổi tên"
-                      className="rounded-lg p-1.5 hover:bg-slate-500/15"
+                      className="rounded-lg p-1.5 transition duration-150 hover:bg-slate-500/15 active:scale-90"
                     >
                       <Edit3 className="h-4 w-4" />
                     </button>
                     <button
                       onClick={() => deleteTracksByIds([t.id])}
                       title="Xóa"
-                      className="rounded-lg p-1.5 hover:bg-red-500/15 hover:text-red-400"
+                      className="rounded-lg p-1.5 transition duration-150 hover:bg-red-500/15 hover:text-red-400 active:scale-90"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
