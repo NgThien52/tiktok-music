@@ -242,7 +242,8 @@ export default function App() {
         const barHeight = Math.min(canvas.height * 0.85, normalized * (canvas.height * 0.85));
         const x = i * (barWidth + gap);
         const alpha = (0.45 + 0.45 * (rawVal / 255)).toFixed(2);
-        ctx.fillStyle = `rgba(37, 99, 235, ${alpha})`;
+        const isLight = document.documentElement.classList.contains('theme-light');
+        ctx.fillStyle = isLight ? `rgba(51, 65, 85, ${alpha})` : `rgba(226, 232, 240, ${alpha})`;
 
         let currentY = canvas.height;
         while (currentY > canvas.height - barHeight) {
@@ -1717,9 +1718,9 @@ export default function App() {
                   />
                   {isCurrent && isPlaying && (
                     <div className="absolute inset-0 flex items-end justify-center gap-0.5 bg-slate-950/60 pb-2.5">
-                      <span className="eq-bar-1 w-0.5 rounded bg-[#2563EB]" />
-                      <span className="eq-bar-2 w-0.5 rounded bg-slate-200" />
-                      <span className="eq-bar-3 w-0.5 rounded bg-[#2563EB]" />
+                      <span className="eq-bar-1 w-0.5 rounded bg-slate-200" />
+                      <span className="eq-bar-2 w-0.5 rounded bg-slate-400" />
+                      <span className="eq-bar-3 w-0.5 rounded bg-slate-200" />
                     </div>
                   )}
                 </div>
@@ -1824,7 +1825,7 @@ export default function App() {
                   className="flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left text-sm"
                   style={{ backgroundColor: 'var(--bg-input)', borderColor: 'var(--border-color)' }}
                 >
-                  <Folder className="h-4 w-4 text-[#2563EB]" />
+                  <Folder className="h-4 w-4" style={{ color: 'var(--accent)' }} />
                   <span>{pl.name}</span>
                 </button>
               ))}
@@ -1852,7 +1853,7 @@ export default function App() {
             onClick={(e) => e.stopPropagation()}
           >
             <h3 className="mb-3 flex items-center gap-2 text-base font-bold">
-              <Clock className="h-4 w-4 text-[#2563EB]" /> Hẹn giờ tắt nhạc (Fade-out)
+              <Clock className="h-4 w-4" style={{ color: 'var(--accent)' }} /> Hẹn giờ tắt nhạc (Fade-out)
             </h3>
             <div className="mb-3 flex flex-col gap-2">
               {[0, 15, 30, 45, 60].map((m) => (
@@ -1899,7 +1900,7 @@ export default function App() {
             onClick={(e) => e.stopPropagation()}
           >
             <h3 className="mb-2 flex items-center gap-2 text-base font-bold">
-              <Save className="h-4 w-4 text-[#2563EB]" /> Sao lưu & Khôi phục
+              <Save className="h-4 w-4" style={{ color: 'var(--accent)' }} /> Sao lưu & Khôi phục
             </h3>
             <p className="mb-3 text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
               Xuất toàn bộ danh sách nhạc và phân mục ra 1 file dự phòng để chuyển sang thiết bị khác.
@@ -1910,14 +1911,14 @@ export default function App() {
                 className="flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left text-sm"
                 style={{ backgroundColor: 'var(--bg-input)', borderColor: 'var(--border-color)' }}
               >
-                <Upload className="h-4 w-4 text-[#2563EB]" /> Xuất file sao lưu (.json)
+                <Upload className="h-4 w-4" style={{ color: 'var(--accent)' }} /> Xuất file sao lưu (.json)
               </button>
               <button
                 onClick={() => backupFileInputRef.current?.click()}
                 className="flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left text-sm"
                 style={{ backgroundColor: 'var(--bg-input)', borderColor: 'var(--border-color)' }}
               >
-                <Download className="h-4 w-4 text-[#2563EB]" /> Khôi phục từ file sao lưu
+                <Download className="h-4 w-4" style={{ color: 'var(--accent)' }} /> Khôi phục từ file sao lưu
               </button>
             </div>
             <button

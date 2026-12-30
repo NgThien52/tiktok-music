@@ -163,7 +163,8 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
                   step="0.05"
                   value={playbackRate}
                   onChange={(e) => onChangeSpeed(parseFloat(e.target.value))}
-                  className="h-1 flex-1 cursor-pointer accent-[#2563EB]"
+                  className="h-1 flex-1 cursor-pointer"
+                  style={{ accentColor: 'var(--accent)' }}
                 />
                 <button
                   onClick={() => onChangeSpeed(1)}
@@ -251,7 +252,8 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
             step="0.1"
             value={progress}
             onChange={(e) => onSeek(parseFloat(e.target.value))}
-            className="h-1 flex-1 cursor-pointer accent-[#2563EB]"
+            className="h-1 flex-1 cursor-pointer"
+            style={{ accentColor: 'var(--accent)' }}
           />
           <span className="w-9 tabular-nums">{formatTime(duration)}</span>
         </div>

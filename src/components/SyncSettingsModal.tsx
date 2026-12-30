@@ -103,7 +103,7 @@ export const SyncSettingsModal: React.FC<SyncSettingsModalProps> = ({
       >
         <div className="mb-3 flex items-center justify-between">
           <h3 className="inline-flex items-center gap-2 text-base font-bold">
-            <Settings className="h-4 w-4 text-[#2563EB]" />
+            <Settings className="h-4 w-4" style={{ color: 'var(--accent)' }} />
             Cài đặt & Đồng bộ
           </h3>
           <button
@@ -214,7 +214,7 @@ export const SyncSettingsModal: React.FC<SyncSettingsModalProps> = ({
         <form onSubmit={handleConnect} autoComplete="off" className="mt-3 flex flex-col gap-2">
           <div className="flex items-center justify-between">
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
-              <Cloud className="h-4 w-4 text-[#2563EB]" />
+              <Cloud className="h-4 w-4" style={{ color: 'var(--accent)' }} />
               Đồng bộ Firebase 2 chiều
             </span>
             <span
@@ -222,13 +222,13 @@ export const SyncSettingsModal: React.FC<SyncSettingsModalProps> = ({
               style={{
                 backgroundColor:
                   syncStatus === 'connected'
-                    ? 'rgba(37, 99, 235, 0.18)'
+                    ? 'rgba(148, 163, 184, 0.22)'
                     : syncStatus === 'error'
                       ? 'rgba(239, 68, 68, 0.18)'
                       : 'var(--bg-input)',
                 color:
                   syncStatus === 'connected'
-                    ? '#2563EB'
+                    ? 'var(--accent)'
                     : syncStatus === 'error'
                       ? '#EF4444'
                       : 'var(--text-muted)',
