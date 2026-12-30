@@ -5,7 +5,7 @@
 # For more details, see
 #   http://developer.android.com/guide/developing/tools/proguard.html
 
--keepclassmembers class com.ngthien.ttmusic.MainActivity$ShareBridge {
+-keepclassmembers class com.ntt.ttmusic.MainActivity$ShareBridge {
    @android.webkit.JavascriptInterface <methods>;
    public *;
 }

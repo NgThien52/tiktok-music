@@ -20,4 +20,6 @@ android/local.properties
 *.aab
 *.ap_
 *.dex
+*.keystore
+*.jks
 .DS_Store

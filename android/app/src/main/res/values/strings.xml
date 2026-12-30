@@ -2,6 +2,6 @@
 <resources>
     <string name="app_name">TikTok Music</string>
     <string name="title_activity_main">TikTok Music</string>
-    <string name="package_name">com.ngthien.ttmusic</string>
-    <string name="custom_url_scheme">com.ngthien.ttmusic</string>
+    <string name="package_name">com.ntt.ttmusic</string>
+    <string name="custom_url_scheme">com.ntt.ttmusic</string>
 </resources>

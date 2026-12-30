@@ -1,4 +1,4 @@
-package com.ngthien.ttmusic;
+package com.ntt.ttmusic;
 
 import android.content.ContentResolver;
 import android.content.ContentValues;
