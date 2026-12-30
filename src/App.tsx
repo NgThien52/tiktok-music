@@ -22,7 +22,7 @@ import {
   X,
 } from 'lucide-react';
 import { LoopMode, PlayerControls } from './components/PlayerControls';
-import { SyncSettingsModal } from './components/SyncSettingsModal';
+import { SyncSettingsModal, VisualizerPalette } from './components/SyncSettingsModal';
 import { migrateLocalData } from './models/migration';
 import { AppSettings, FirebaseConfigInput, PlaylistRecord, TrackRecord } from './models/types';
 import { readClipboardText } from './ota';
@@ -69,8 +69,11 @@ export default function App() {
   const [isFetching, setIsFetching] = useState(false);
   const [statusMsg, setStatusMsg] = useState<{ text: string; isError: boolean }>({ text: '', isError: false });
   const [toastMsg, setToastMsg] = useState<{ text: string; isError: boolean } | null>(null);
+  const [toastLeaving, setToastLeaving] = useState(false);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const toastHideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [brokenCovers, setBrokenCovers] = useState<Record<string, boolean>>({});
+  const [exitingTrackIds, setExitingTrackIds] = useState<Set<string>>(new Set());
 
   // Multi-select
   const [isSelectMode, setIsSelectMode] = useState(false);
@@ -110,6 +113,11 @@ export default function App() {
   const [isNormOn, setIsNormOn] = useState(() => localStorage.getItem('tt_norm_on') !== 'false');
   const [isBassOn, setIsBassOn] = useState(() => localStorage.getItem('tt_bass_on') === 'true');
   const [isShakeEnabled, setIsShakeEnabled] = useState(() => localStorage.getItem('tt_shake_on') === 'true');
+  const [isVisualizerOn, setIsVisualizerOn] = useState(() => localStorage.getItem('tt_visualizer_on') !== 'false');
+  const [visualizerPalette, setVisualizerPalette] = useState<VisualizerPalette>(() => {
+    const saved = localStorage.getItem('tt_visualizer_palette');
+    return saved === 'sunset' || saved === 'ocean' ? saved : 'neon';
+  });
 
   // Refs
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -134,7 +142,14 @@ export default function App() {
   const compressorRef = useRef<DynamicsCompressorNode | null>(null);
   const bassFilterRef = useRef<BiquadFilterNode | null>(null);
   const trebleFilterRef = useRef<BiquadFilterNode | null>(null);
-  const visualizerStartedRef = useRef(false);
+  const visualizerRafRef = useRef<number | null>(null);
+  const isVisualizerOnRef = useRef(isVisualizerOn);
+  const visualizerPaletteRef = useRef<VisualizerPalette>(visualizerPalette);
+  const smoothedBarsRef = useRef<number[]>([]);
+  const peakBarsRef = useRef<number[]>([]);
+
+  isVisualizerOnRef.current = isVisualizerOn;
+  visualizerPaletteRef.current = visualizerPalette;
 
   const localAudioInputRef = useRef<HTMLInputElement | null>(null);
   const backupFileInputRef = useRef<HTMLInputElement | null>(null);
@@ -152,8 +167,16 @@ export default function App() {
     setStatusMsg({ text, isError });
     if (text && !text.startsWith('Đang')) {
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+      if (toastHideTimerRef.current) clearTimeout(toastHideTimerRef.current);
+      setToastLeaving(false);
       setToastMsg({ text, isError });
-      toastTimerRef.current = setTimeout(() => setToastMsg(null), 3200);
+      toastTimerRef.current = setTimeout(() => {
+        setToastLeaving(true);
+        toastHideTimerRef.current = setTimeout(() => {
+          setToastMsg(null);
+          setToastLeaving(false);
+        }, 220);
+      }, 3000);
     }
   }, []);
 
@@ -212,70 +235,172 @@ export default function App() {
     [activeTracks, currentTrackId],
   );
 
-  // Audio Graph & Visualizer
-  const startVisualizerLoop = useCallback(() => {
-    if (visualizerStartedRef.current) return;
+  // Audio Graph & LED Equalizer Visualizer (căn giữa đối xứng, 60fps, lerp, peak LED, dừng khi pause/hidden)
+  const renderVisualizerFrame = useCallback((drawIdle = false) => {
     const canvas = canvasRef.current;
-    const analyser = analyserRef.current;
-    if (!canvas || !analyser) return;
-    visualizerStartedRef.current = true;
-
+    if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    const bufferLength = analyser.frequencyBinCount;
-    const dataArray = new Uint8Array(bufferLength);
 
-    const draw = () => {
-      requestAnimationFrame(draw);
-      const audio = audioRef.current;
-      const dpr = window.devicePixelRatio || 1;
-      const rect = canvas.getBoundingClientRect();
-      if (canvas.width !== Math.floor(rect.width * dpr) || canvas.height !== Math.floor(rect.height * dpr)) {
-        canvas.width = Math.floor(rect.width * dpr);
-        canvas.height = Math.floor(rect.height * dpr);
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    const targetW = Math.max(1, Math.floor(rect.width * dpr));
+    const targetH = Math.max(1, Math.floor(rect.height * dpr));
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (!isVisualizerOnRef.current) return;
+
+    const isCompact = rect.width < 440;
+    const barCount = isCompact ? 20 : 36;
+    const colGap = (isCompact ? 4 : 4) * dpr;
+    const colWidth = Math.max(4 * dpr, Math.floor((canvas.width - colGap * (barCount - 1)) / barCount));
+    const totalW = barCount * colWidth + (barCount - 1) * colGap;
+    const startX = Math.floor((canvas.width - totalW) / 2);
+
+    const padY = 6 * dpr;
+    const usableH = Math.max(20 * dpr, canvas.height - padY * 2);
+    const rowCount = rect.height >= 130 ? 16 : 13;
+    const rowGap = 2 * dpr;
+    const cellHeight = Math.max(2 * dpr, (usableH - rowGap * (rowCount - 1)) / rowCount);
+
+    if (smoothedBarsRef.current.length !== barCount) {
+      smoothedBarsRef.current = new Array(barCount).fill(0);
+      peakBarsRef.current = new Array(barCount).fill(0);
+    }
+
+    const analyser = analyserRef.current;
+    const dataArray = analyser ? new Uint8Array(analyser.frequencyBinCount) : null;
+    if (!drawIdle && analyser && dataArray) {
+      analyser.getByteFrequencyData(dataArray);
+    }
+
+    const palette = visualizerPaletteRef.current;
+
+    for (let i = 0; i < barCount; i++) {
+      let targetNorm = 0;
+      if (!drawIdle && dataArray) {
+        const centerDist = Math.abs(i - (barCount - 1) / 2) / Math.max(1, (barCount - 1) / 2);
+        const binIdx = 2 + Math.floor(centerDist * (dataArray.length * 0.55));
+        const raw = dataArray[binIdx] || 0;
+        targetNorm = raw <= 2 ? 0 : Math.pow(raw / 255, 1.15);
       }
 
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      if (!audio || audio.paused) return;
+      const prev = smoothedBarsRef.current[i] || 0;
+      const lerpFactor = targetNorm < prev ? 0.28 : 0.24;
+      const lerped = drawIdle ? 0 : prev + (targetNorm - prev) * lerpFactor;
+      smoothedBarsRef.current[i] = lerped;
 
-      analyser.getByteFrequencyData(dataArray);
-      const barCount = Math.max(24, Math.floor(rect.width / 12));
-      const gap = 4 * dpr;
-      const barWidth = (canvas.width - gap * (barCount - 1)) / barCount;
-      const segHeight = 4 * dpr;
-      const segGap = 2 * dpr;
+      const litRows = drawIdle || lerped <= 0.02 ? 0 : Math.max(1, Math.min(rowCount, Math.round(lerped * rowCount)));
 
-      for (let i = 0; i < barCount; i++) {
-        const centerDist = Math.abs(i - (barCount - 1) / 2) / ((barCount - 1) / 2);
-        const dataIndex = 3 + Math.floor(centerDist * (bufferLength * 0.55));
-        const rawVal = dataArray[dataIndex];
-        if (rawVal <= 2) continue;
+      if (drawIdle) {
+        peakBarsRef.current[i] = 0;
+      } else if (litRows >= peakBarsRef.current[i]) {
+        peakBarsRef.current[i] = litRows;
+      } else {
+        peakBarsRef.current[i] = Math.max(litRows, peakBarsRef.current[i] - 0.14);
+      }
 
-        const normalized = Math.pow(rawVal / 255, 1.35);
-        const barHeight = Math.min(canvas.height * 0.85, normalized * (canvas.height * 0.85));
-        const x = i * (barWidth + gap);
-        const alpha = (0.42 + 0.48 * (rawVal / 255)).toFixed(2);
-        const ratio = i / Math.max(1, barCount - 1);
-        if (ratio < 0.35) {
-          ctx.fillStyle = `rgba(34, 211, 238, ${alpha})`;
-        } else if (ratio < 0.7) {
-          ctx.fillStyle = `rgba(168, 85, 247, ${alpha})`;
+      const posRatio = i / Math.max(1, barCount - 1);
+      let baseHue = 185 + posRatio * 185; // cyan (185) -> tím (275) -> hồng (330) -> đỏ/cam (370 = 10)
+      if (palette === 'sunset') {
+        baseHue = 338 + posRatio * 68;
+      } else if (palette === 'ocean') {
+        baseHue = 175 + posRatio * 62;
+      }
+
+      const x = startX + i * (colWidth + colGap);
+      const peakRow = Math.min(rowCount - 1, Math.floor(peakBarsRef.current[i]));
+
+      for (let r = 0; r < rowCount; r++) {
+        const rowRatio = r / Math.max(1, rowCount - 1);
+        const y = canvas.height - padY - (r + 1) * cellHeight - r * rowGap;
+        const hue = (baseHue + rowRatio * 14) % 360;
+        const isLit = r < litRows;
+        const isPeak = !drawIdle && peakBarsRef.current[i] > 0 && r === peakRow && peakRow >= litRows;
+
+        if (isLit || isPeak) {
+          const lightness = isPeak ? 74 : Math.min(68, 48 + rowRatio * 18);
+          ctx.save();
+          ctx.shadowColor = `hsla(${hue}, 95%, 60%, 0.55)`;
+          ctx.shadowBlur = 5 * dpr;
+          ctx.fillStyle = `hsla(${hue}, 92%, ${lightness}%, ${isPeak ? 0.95 : 0.9})`;
+          ctx.fillRect(x, y, colWidth, cellHeight);
+          ctx.restore();
         } else {
-          ctx.fillStyle = `rgba(244, 63, 94, ${alpha})`;
+          ctx.fillStyle = `hsla(${hue}, 55%, 45%, 0.08)`;
+          ctx.fillRect(x, y, colWidth, cellHeight);
         }
+      }
+    }
+  }, []);
 
-        let currentY = canvas.height;
-        while (currentY > canvas.height - barHeight) {
-          const drawH = Math.min(segHeight, currentY - (canvas.height - barHeight));
-          ctx.beginPath();
-          ctx.roundRect(x, currentY - drawH, barWidth, drawH, 2 * dpr);
-          ctx.fill();
-          currentY -= segHeight + segGap;
-        }
+  const stopVisualizerLoop = useCallback(() => {
+    if (visualizerRafRef.current !== null) {
+      cancelAnimationFrame(visualizerRafRef.current);
+      visualizerRafRef.current = null;
+    }
+  }, []);
+
+  const startVisualizerLoop = useCallback(() => {
+    stopVisualizerLoop();
+    if (!isVisualizerOnRef.current || document.hidden) return;
+    const audio = audioRef.current;
+    if (!audio || audio.paused) {
+      renderVisualizerFrame(true);
+      return;
+    }
+
+    let lastFrameTime = 0;
+    const tick = (now: number) => {
+      if (!isVisualizerOnRef.current || document.hidden || !audioRef.current || audioRef.current.paused) {
+        visualizerRafRef.current = null;
+        if (isVisualizerOnRef.current && !document.hidden) renderVisualizerFrame(true);
+        return;
+      }
+      if (now - lastFrameTime >= 15.5) {
+        lastFrameTime = now;
+        renderVisualizerFrame(false);
+      }
+      visualizerRafRef.current = requestAnimationFrame(tick);
+    };
+    visualizerRafRef.current = requestAnimationFrame(tick);
+  }, [renderVisualizerFrame, stopVisualizerLoop]);
+
+  useEffect(() => {
+    if (isPlaying && isVisualizerOn) {
+      startVisualizerLoop();
+    } else {
+      stopVisualizerLoop();
+      renderVisualizerFrame(true);
+    }
+  }, [isPlaying, isVisualizerOn, visualizerPalette, startVisualizerLoop, stopVisualizerLoop, renderVisualizerFrame]);
+
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.hidden) {
+        stopVisualizerLoop();
+      } else if (isVisualizerOnRef.current) {
+        if (audioRef.current && !audioRef.current.paused) startVisualizerLoop();
+        else renderVisualizerFrame(true);
       }
     };
-    draw();
-  }, []);
+    const onResize = () => {
+      if (isVisualizerOnRef.current && (!audioRef.current || audioRef.current.paused)) {
+        renderVisualizerFrame(true);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('resize', onResize);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('resize', onResize);
+      stopVisualizerLoop();
+    };
+  }, [startVisualizerLoop, stopVisualizerLoop, renderVisualizerFrame]);
 
   const initAudioGraph = useCallback(() => {
     const audio = audioRef.current;
@@ -1061,10 +1186,22 @@ export default function App() {
 
   const deleteTracksByIds = async (ids: string[]) => {
     const idSet = new Set(ids);
+    setExitingTrackIds((prev) => {
+      const nextSet = new Set(prev);
+      ids.forEach((id) => nextSet.add(id));
+      return nextSet;
+    });
+    await new Promise((r) => setTimeout(r, 180));
+
     const now = Date.now();
     const next = tracks.map((t) => (idSet.has(t.id) ? { ...t, deleted: true, updatedAt: now } : t));
     setTracks(next);
     saveTracksLocal(next);
+    setExitingTrackIds((prev) => {
+      const nextSet = new Set(prev);
+      ids.forEach((id) => nextSet.delete(id));
+      return nextSet;
+    });
 
     for (const id of ids) {
       await deleteAudioBlob(id);
@@ -1293,12 +1430,13 @@ export default function App() {
       {/* Toast Notification */}
       {toastMsg && (
         <div
-          className="animate-fade-in-up fixed left-1/2 top-4 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold shadow-xl backdrop-blur-md"
+          className={`${toastLeaving ? 'toast-exit' : 'toast-enter'} fixed left-1/2 top-4 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold shadow-xl backdrop-blur-md`}
           style={{
             backgroundColor: 'color-mix(in srgb, var(--bg-card) 92%, transparent)',
             borderColor: toastMsg.isError ? 'var(--danger)' : 'var(--accent)',
             color: toastMsg.isError ? 'var(--danger)' : 'var(--text-main)',
             boxShadow: 'var(--surface-glow)',
+            willChange: 'transform, opacity',
           }}
         >
           <CheckCircle2
@@ -1316,7 +1454,7 @@ export default function App() {
             <img
               src="./logo.png?v=2"
               alt="TikTok Music"
-              className="h-8 w-8 rounded-xl border object-contain p-0.5 shadow-md transition-all duration-200 hover:scale-110 hover:-rotate-3"
+              className="h-8 w-8 rounded-xl border object-contain p-0.5 shadow-md tt-smooth hover:scale-110 hover:-rotate-3"
               style={{
                 borderColor: 'var(--border-color)',
                 backgroundColor: 'var(--bg-card)',
@@ -1337,7 +1475,7 @@ export default function App() {
             <button
               onClick={() => setIsSettingsModalOpen(true)}
               title="Trạng thái đồng bộ dữ liệu"
-              className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[11px] font-semibold transition-all duration-200 hover:border-cyan-400/50 active:scale-95"
+              className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[11px] font-semibold tt-smooth hover:border-cyan-400/50 active:scale-95"
               style={{
                 backgroundColor: 'var(--bg-card)',
                 borderColor: 'var(--border-color)',
@@ -1372,7 +1510,7 @@ export default function App() {
             <button
               onClick={() => setIsSettingsModalOpen(true)}
               title="Cài đặt & Đồng bộ"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border transition-all duration-200 hover:border-cyan-400/50 hover:rotate-45 active:scale-95"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border tt-smooth hover:border-cyan-400/50 hover:rotate-45 active:scale-95"
               style={{
                 backgroundColor: 'var(--bg-card)',
                 borderColor: 'var(--border-color)',
@@ -1390,7 +1528,7 @@ export default function App() {
               setIsSelectMode((v) => !v);
               setSelectedIds(new Set());
             }}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl border py-2 text-xs font-semibold shadow-sm transition-all duration-200 hover:border-cyan-400/60 active:scale-95"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl border py-2 text-xs font-semibold shadow-sm tt-smooth hover:border-cyan-400/60 active:scale-95"
             style={{
               backgroundColor: isSelectMode ? 'var(--accent)' : 'var(--bg-card)',
               borderColor: isSelectMode ? 'var(--accent)' : 'var(--border-color)',
@@ -1403,7 +1541,7 @@ export default function App() {
 
           <button
             onClick={() => setIsTimerModalOpen(true)}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl border py-2 text-xs font-semibold shadow-sm transition-all duration-200 hover:border-cyan-400/60 active:scale-95"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl border py-2 text-xs font-semibold shadow-sm tt-smooth hover:border-cyan-400/60 active:scale-95"
             style={{
               backgroundColor: timerRemainSec !== null ? 'var(--accent)' : 'var(--bg-card)',
               borderColor: timerRemainSec !== null ? 'var(--accent)' : 'var(--border-color)',
@@ -1416,7 +1554,7 @@ export default function App() {
 
           <button
             onClick={() => localAudioInputRef.current?.click()}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl border py-2 text-xs font-semibold shadow-sm transition-all duration-200 hover:border-cyan-400/60 active:scale-95"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl border py-2 text-xs font-semibold shadow-sm tt-smooth hover:border-cyan-400/60 active:scale-95"
             style={{
               backgroundColor: 'var(--bg-card)',
               borderColor: 'var(--border-color)',
@@ -1430,7 +1568,7 @@ export default function App() {
           <button
             onClick={() => setIsBackupModalOpen(true)}
             title="Sao lưu / Khôi phục"
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl border py-2 text-xs font-semibold shadow-sm transition-all duration-200 hover:border-cyan-400/60 active:scale-95"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl border py-2 text-xs font-semibold shadow-sm tt-smooth hover:border-cyan-400/60 active:scale-95"
             style={{
               backgroundColor: 'var(--bg-card)',
               borderColor: 'var(--border-color)',
@@ -1464,7 +1602,7 @@ export default function App() {
         <button
           onClick={handlePaste}
           title="Dán từ bộ nhớ tạm"
-          className="inline-flex items-center gap-1 rounded-xl border px-3 text-xs font-semibold transition-all duration-200 hover:border-cyan-400/60 active:scale-95"
+          className="inline-flex items-center gap-1 rounded-xl border px-3 text-xs font-semibold tt-smooth hover:border-cyan-400/60 active:scale-95"
           style={{
             backgroundColor: 'var(--bg-card)',
             borderColor: 'var(--border-color)',
@@ -1479,7 +1617,7 @@ export default function App() {
           value={urlInput}
           onChange={(e) => setUrlInput(e.target.value)}
           placeholder="Dán link video TikTok..."
-          className="min-w-0 flex-1 rounded-xl border px-3 py-2.5 text-sm outline-none transition-all duration-200 focus:border-cyan-400/70"
+          className="min-w-0 flex-1 rounded-xl border px-3 py-2.5 text-sm outline-none tt-smooth focus:border-cyan-400/70"
           style={{
             backgroundColor: 'var(--bg-input)',
             borderColor: 'var(--border-color)',
@@ -1489,7 +1627,7 @@ export default function App() {
         <button
           onClick={() => handleAddTrack()}
           disabled={isFetching}
-          className="inline-flex items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold text-slate-950 transition-all duration-200 hover:scale-[1.02] active:scale-95 disabled:opacity-60"
+          className="inline-flex items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold text-slate-950 tt-smooth hover:scale-[1.02] active:scale-95 disabled:opacity-60"
           style={{
             background: 'var(--tiktok-gradient)',
             boxShadow: '0 0 18px rgba(34, 211, 238, 0.3), 0 0 12px rgba(244, 63, 94, 0.24)',
@@ -1558,19 +1696,20 @@ export default function App() {
         </select>
       </div>
 
-      {/* Category Bar */}
+      {/* Category Bar (pseudo-element + opacity) */}
       <div className="scrollbar-none mb-2.5 flex items-center gap-2 overflow-x-auto pb-1">
         <button
           onClick={() => {
             setSelectedPlaylistId('all');
             setSelectedIds(new Set());
           }}
-          className="shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all duration-200 active:scale-95"
+          className={`cat-chip-btn shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold active:scale-95 ${
+            selectedPlaylistId === 'all' ? 'is-active' : ''
+          }`}
           style={{
-            background: selectedPlaylistId === 'all' ? 'var(--tiktok-gradient)' : 'var(--bg-card)',
+            backgroundColor: 'var(--bg-card)',
             borderColor: selectedPlaylistId === 'all' ? 'transparent' : 'var(--border-color)',
             color: selectedPlaylistId === 'all' ? '#0F172A' : 'var(--text-muted)',
-            boxShadow: selectedPlaylistId === 'all' ? '0 4px 14px rgba(34, 211, 238, 0.25)' : undefined,
           }}
         >
           Tất cả
@@ -1583,12 +1722,13 @@ export default function App() {
               setSelectedPlaylistId(pl.id);
               setSelectedIds(new Set());
             }}
-            className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all duration-200 active:scale-95"
+            className={`cat-chip-btn inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold active:scale-95 ${
+              selectedPlaylistId === pl.id ? 'is-active' : ''
+            }`}
             style={{
-              background: selectedPlaylistId === pl.id ? 'var(--tiktok-gradient)' : 'var(--bg-card)',
+              backgroundColor: 'var(--bg-card)',
               borderColor: selectedPlaylistId === pl.id ? 'transparent' : 'var(--border-color)',
               color: selectedPlaylistId === pl.id ? '#0F172A' : 'var(--text-muted)',
-              boxShadow: selectedPlaylistId === pl.id ? '0 4px 14px rgba(34, 211, 238, 0.25)' : undefined,
             }}
           >
             <span>{pl.name}</span>
@@ -1603,7 +1743,7 @@ export default function App() {
 
         <button
           onClick={createPlaylist}
-          className="shrink-0 rounded-full border border-dashed px-3 py-1.5 text-xs font-semibold transition-all duration-200 hover:border-cyan-400/60 active:scale-95"
+          className="tt-smooth shrink-0 rounded-full border border-dashed px-3 py-1.5 text-xs font-semibold hover:border-cyan-400/60 active:scale-95"
           style={{
             backgroundColor: 'var(--bg-card)',
             borderColor: 'var(--border-color)',
@@ -1727,7 +1867,7 @@ export default function App() {
             <div className="flex flex-wrap items-center justify-center gap-2">
               <button
                 onClick={handlePaste}
-                className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-950 transition-all duration-200 hover:scale-[1.03] active:scale-95"
+                className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-950 tt-smooth hover:scale-[1.03] active:scale-95"
                 style={{ background: 'var(--tiktok-gradient)' }}
               >
                 <ClipboardPaste className="h-3.5 w-3.5" />
@@ -1735,7 +1875,7 @@ export default function App() {
               </button>
               <button
                 onClick={() => localAudioInputRef.current?.click()}
-                className="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-all duration-200 hover:border-cyan-400/60 active:scale-95"
+                className="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold tt-smooth hover:border-cyan-400/60 active:scale-95"
                 style={{
                   backgroundColor: 'var(--bg-input)',
                   borderColor: 'var(--border-color)',
@@ -1771,12 +1911,15 @@ export default function App() {
                   }
                   dragSrcIdRef.current = null;
                 }}
-                className="group animate-fade-in-up flex items-center gap-2.5 rounded-2xl border p-2.5 shadow-sm transition-all duration-200 hover:border-cyan-400/50"
+                className={`group tt-smooth animate-track-enter flex items-center gap-2.5 rounded-2xl border p-2.5 shadow-sm hover:border-cyan-400/50 ${
+                  exitingTrackIds.has(t.id) ? 'track-exiting' : ''
+                }`}
                 style={{
-                  animationDelay: `${Math.min(index * 25, 220)}ms`,
+                  animationDelay: `${index < 10 ? index * 30 : 0}ms`,
                   backgroundColor: isCurrent || isSelected ? 'var(--bg-input)' : 'var(--bg-card)',
                   borderColor: isCurrent || isSelected ? 'var(--accent)' : 'var(--border-color)',
                   boxShadow: isCurrent ? '0 0 18px rgba(34, 211, 238, 0.16), 0 4px 12px rgba(15, 23, 42, 0.25)' : undefined,
+                  willChange: isCurrent ? 'transform' : undefined,
                 }}
               >
                 {canDrag && (
@@ -2112,6 +2255,17 @@ export default function App() {
           setIsShakeEnabled(next);
           localStorage.setItem('tt_shake_on', String(next));
         }}
+        isVisualizerOn={isVisualizerOn}
+        onToggleVisualizer={() => {
+          const next = !isVisualizerOn;
+          setIsVisualizerOn(next);
+          localStorage.setItem('tt_visualizer_on', String(next));
+        }}
+        visualizerPalette={visualizerPalette}
+        onChangeVisualizerPalette={(pal) => {
+          setVisualizerPalette(pal);
+          localStorage.setItem('tt_visualizer_palette', pal);
+        }}
         syncStatus={syncStatus}
         savedFirebaseConfig={firebaseConfig}
         onSaveFirebaseConfig={async (cfg) => {
@@ -2140,6 +2294,7 @@ export default function App() {
         pointB={pointB}
         playbackRate={playbackRate}
         isLoudnessOn={isLoudnessOn}
+        isVisualizerOn={isVisualizerOn}
         canvasRef={canvasRef}
         onTogglePlay={togglePlay}
         onPrev={prevTrack}
