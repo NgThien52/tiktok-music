@@ -71,7 +71,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Install dependencies
-        run: npm install
+        run: rm -rf node_modules package-lock.json && npm install
 
       - name: Build web assets
         run: npm run build

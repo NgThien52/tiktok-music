@@ -25,11 +25,17 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        try {
+            EdgeToEdge.enable(this);
+        } catch (Exception ignored) {
+        }
         super.onCreate(savedInstanceState);
-        EdgeToEdge.enable(this);
 
-        if (getBridge() != null && getBridge().getWebView() != null) {
-            getBridge().getWebView().addJavascriptInterface(new ShareBridge(), "AndroidShareBridge");
+        try {
+            if (getBridge() != null && getBridge().getWebView() != null) {
+                getBridge().getWebView().addJavascriptInterface(new ShareBridge(), "AndroidShareBridge");
+            }
+        } catch (Exception ignored) {
         }
 
         backCallback = new OnBackPressedCallback(true) {
