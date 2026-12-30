@@ -284,13 +284,14 @@ export default function App() {
       let targetNorm = 0;
       if (!drawIdle && dataArray) {
         const centerDist = Math.abs(i - (barCount - 1) / 2) / Math.max(1, (barCount - 1) / 2);
-        const binIdx = 2 + Math.floor(centerDist * (dataArray.length * 0.55));
+        const binIdx = 1 + Math.floor(Math.pow(centerDist, 1.25) * (dataArray.length * 0.55));
         const raw = dataArray[binIdx] || 0;
-        targetNorm = raw <= 2 ? 0 : Math.pow(raw / 255, 1.15);
+        const clean = Math.max(0, (raw / 255 - 0.22) / 0.78);
+        targetNorm = raw <= 2 ? 0 : Math.pow(clean, 1.85);
       }
 
       const prev = smoothedBarsRef.current[i] || 0;
-      const lerpFactor = targetNorm < prev ? 0.28 : 0.24;
+      const lerpFactor = targetNorm > prev ? 0.45 : 0.18;
       const lerped = drawIdle ? 0 : prev + (targetNorm - prev) * lerpFactor;
       smoothedBarsRef.current[i] = lerped;
 
@@ -433,14 +434,18 @@ export default function App() {
 
     const analyser = ctx.createAnalyser();
     analyser.fftSize = 256;
-    analyser.smoothingTimeConstant = 0.82;
+    analyser.smoothingTimeConstant = 0.62;
+    analyser.minDecibels = -75;
+    analyser.maxDecibels = -16;
+
+    // Đo trực tiếp tín hiệu gốc để không bị preGain và compressor làm bẹp nhịp beat
+    source.connect(analyser);
 
     source.connect(preGain);
     preGain.connect(bass);
     bass.connect(treble);
     treble.connect(compressor);
-    compressor.connect(analyser);
-    analyser.connect(ctx.destination);
+    compressor.connect(ctx.destination);
 
     preGainRef.current = preGain;
     bassFilterRef.current = bass;
