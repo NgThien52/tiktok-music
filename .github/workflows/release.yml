@@ -67,6 +67,9 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Install dependencies
         run: npm install
 
@@ -84,7 +87,20 @@ jobs:
         run: |
           chmod +x android/gradlew
           cd android
-          ./gradlew assembleRelease
+          SUCCESS=false
+          for i in 1 2 3; do
+            echo "Gradle build attempt $i/3..."
+            if ./gradlew assembleRelease --no-daemon; then
+              SUCCESS=true
+              break
+            fi
+            echo "Build failed (attempt $i/3). Retrying in 10s..."
+            sleep 10
+          done
+          if [ "$SUCCESS" != "true" ]; then
+            echo "Gradle build failed after 3 attempts."
+            exit 1
+          fi
           cp app/build/outputs/apk/release/app-release.apk ../TikTok-Music.apk
 
       - name: Package OTA web-bundle.zip & version.json

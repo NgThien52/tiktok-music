@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import {
   BarChart2,
   Cloud,
+  Eye,
+  EyeOff,
   RefreshCw,
   Settings,
   Smartphone,
@@ -52,6 +54,7 @@ export const SyncSettingsModal: React.FC<SyncSettingsModalProps> = ({
   const [databaseURL, setDatabaseURL] = useState(savedFirebaseConfig?.databaseURL || '');
   const [projectId, setProjectId] = useState(savedFirebaseConfig?.projectId || '');
   const [syncRoomKey, setSyncRoomKey] = useState(savedFirebaseConfig?.syncRoomKey || '');
+  const [showRoomKey, setShowRoomKey] = useState(false);
   const [saving, setSaving] = useState(false);
 
   if (!isOpen) return null;
@@ -208,7 +211,7 @@ export const SyncSettingsModal: React.FC<SyncSettingsModalProps> = ({
         </div>
 
         {/* Đồng bộ Firebase Realtime Database (tự nhập cục bộ) */}
-        <form onSubmit={handleConnect} className="mt-3 flex flex-col gap-2">
+        <form onSubmit={handleConnect} autoComplete="off" className="mt-3 flex flex-col gap-2">
           <div className="flex items-center justify-between">
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
               <Cloud className="h-4 w-4 text-[#2563EB]" />
@@ -237,6 +240,8 @@ export const SyncSettingsModal: React.FC<SyncSettingsModalProps> = ({
 
           <input
             type="text"
+            name="fb_api_key"
+            autoComplete="off"
             placeholder="Firebase API Key"
             value={apiKey}
             onChange={(e) => setApiKey(e.target.value)}
@@ -249,6 +254,8 @@ export const SyncSettingsModal: React.FC<SyncSettingsModalProps> = ({
           />
           <input
             type="text"
+            name="fb_db_url"
+            autoComplete="off"
             placeholder="Database URL (https://...-default-rtdb.firebaseio.com)"
             value={databaseURL}
             onChange={(e) => setDatabaseURL(e.target.value)}
@@ -261,6 +268,8 @@ export const SyncSettingsModal: React.FC<SyncSettingsModalProps> = ({
           />
           <input
             type="text"
+            name="fb_project_id"
+            autoComplete="off"
             placeholder="Project ID"
             value={projectId}
             onChange={(e) => setProjectId(e.target.value)}
@@ -271,18 +280,31 @@ export const SyncSettingsModal: React.FC<SyncSettingsModalProps> = ({
               color: 'var(--text-main)',
             }}
           />
-          <input
-            type="password"
-            placeholder="Mã phòng đồng bộ (>= 16 ký tự)"
-            value={syncRoomKey}
-            onChange={(e) => setSyncRoomKey(e.target.value)}
-            className="w-full rounded-xl border px-3 py-2 text-xs outline-none"
-            style={{
-              backgroundColor: 'var(--bg-input)',
-              borderColor: 'var(--border-color)',
-              color: 'var(--text-main)',
-            }}
-          />
+          <div className="relative">
+            <input
+              type={showRoomKey ? 'text' : 'password'}
+              name="fb_room_secret"
+              autoComplete="new-password"
+              placeholder="Mã phòng đồng bộ (>= 16 ký tự)"
+              value={syncRoomKey}
+              onChange={(e) => setSyncRoomKey(e.target.value)}
+              className="w-full rounded-xl border py-2 pl-3 pr-9 text-xs outline-none"
+              style={{
+                backgroundColor: 'var(--bg-input)',
+                borderColor: 'var(--border-color)',
+                color: 'var(--text-main)',
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => setShowRoomKey((v) => !v)}
+              title={showRoomKey ? 'Ẩn mã phòng' : 'Hiện mã phòng'}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5"
+              style={{ color: 'var(--text-muted)' }}
+            >
+              {showRoomKey ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+            </button>
+          </div>
 
           <div className="mt-1 flex gap-2">
             <button

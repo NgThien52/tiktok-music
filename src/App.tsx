@@ -648,6 +648,7 @@ export default function App() {
         setSyncStatus('disconnected');
         return;
       }
+      let initialPushDone = false;
       const ok = await connectFirebaseSync(
         cfg,
         (remoteTracks, remotePlaylists) => {
@@ -660,6 +661,21 @@ export default function App() {
           if (playlistMerge.changed) {
             setPlaylists(playlistMerge.merged);
             savePlaylistsLocal(playlistMerge.merged);
+          }
+          if (!initialPushDone) {
+            initialPushDone = true;
+            for (const t of trackMerge.merged) {
+              const r = remoteTracks[t.id];
+              if (!r || t.updatedAt > (r.updatedAt || 0)) {
+                pushTrackToRemote(cfg.syncRoomKey, t).catch(() => {});
+              }
+            }
+            for (const p of playlistMerge.merged) {
+              const r = remotePlaylists[p.id];
+              if (!r || p.updatedAt > (r.updatedAt || 0)) {
+                pushPlaylistToRemote(cfg.syncRoomKey, p).catch(() => {});
+              }
+            }
           }
           setSyncStatus('connected');
         },
@@ -1253,18 +1269,46 @@ export default function App() {
             />
             TikTok Music
           </h1>
-          <button
-            onClick={() => setIsSettingsModalOpen(true)}
-            title="Cài đặt & Đồng bộ"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border transition"
-            style={{
-              backgroundColor: 'var(--bg-card)',
-              borderColor: 'var(--border-color)',
-              color: 'var(--text-main)',
-            }}
-          >
-            <Settings className="h-4 w-4" />
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setIsSettingsModalOpen(true)}
+              title="Trạng thái đồng bộ dữ liệu"
+              className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[11px] font-semibold transition"
+              style={{
+                backgroundColor: 'var(--bg-card)',
+                borderColor: 'var(--border-color)',
+                color: 'var(--text-main)',
+              }}
+            >
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  syncStatus === 'connected'
+                    ? 'bg-emerald-500'
+                    : syncStatus === 'error'
+                      ? 'bg-red-500'
+                      : 'bg-slate-400'
+                }`}
+              />
+              {syncStatus === 'connected'
+                ? 'Đã đồng bộ'
+                : syncStatus === 'error'
+                  ? 'Lỗi đồng bộ'
+                  : 'Lưu trên máy'}
+            </button>
+
+            <button
+              onClick={() => setIsSettingsModalOpen(true)}
+              title="Cài đặt & Đồng bộ"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border transition"
+              style={{
+                backgroundColor: 'var(--bg-card)',
+                borderColor: 'var(--border-color)',
+                color: 'var(--text-main)',
+              }}
+            >
+              <Settings className="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
         <div className="grid grid-cols-4 gap-1.5">
