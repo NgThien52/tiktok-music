@@ -75,29 +75,24 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
   onToggleLoudness,
 }) => {
   const progress = duration > 0 ? Math.min(100, Math.max(0, (currentTime / duration) * 100)) : 0;
-  const speedRatio = Math.min(1, Math.max(0, (playbackRate - 0.5) / 1.5));
 
   return (
     <div
       className="fixed bottom-0 left-0 right-0 z-40 overflow-hidden border-t backdrop-blur-xl"
       style={{
-        backgroundColor: 'color-mix(in srgb, var(--bg-card) 88%, transparent)',
+        backgroundColor: 'color-mix(in srgb, var(--bg-card) 94%, transparent)',
         borderColor: 'var(--border-color)',
-        boxShadow: isPlaying
-          ? '0 -8px 28px rgba(34, 211, 238, 0.14), 0 -4px 18px rgba(244, 63, 94, 0.1)'
-          : '0 -8px 24px rgba(15, 23, 42, 0.35)',
+        boxShadow: '0 -8px 24px rgba(15, 23, 42, 0.35)',
         padding: '12px 16px calc(16px + env(safe-area-inset-bottom, 0px))',
       }}
     >
       {isVisualizerOn && (
-        <div className="pointer-events-none absolute inset-0 flex justify-center px-4">
-          <canvas
-            ref={canvasRef}
-            className={`h-full w-full max-w-[600px] transition-opacity duration-300 ${
-              isPlaying ? 'opacity-50' : 'opacity-30'
-            }`}
-          />
-        </div>
+        <canvas
+          ref={canvasRef}
+          className={`pointer-events-none absolute inset-0 h-full w-full transition-opacity duration-300 ${
+            isPlaying ? 'opacity-85' : 'opacity-35'
+          }`}
+        />
       )}
 
       <div className="relative z-10 mx-auto max-w-[600px]">
@@ -150,8 +145,11 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
                 </button>
                 <button
                   onClick={onExportTrimmed}
-                  className="tt-smooth rounded-lg px-2.5 py-1.5 font-semibold text-slate-950 active:scale-95"
-                  style={{ background: 'var(--tiktok-gradient)' }}
+                  className="tt-smooth rounded-lg px-2.5 py-1.5 font-semibold active:scale-95"
+                  style={{
+                    backgroundColor: 'var(--accent)',
+                    color: 'var(--accent-text)',
+                  }}
                 >
                   Tải đoạn cắt
                 </button>
@@ -160,34 +158,19 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
 
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 font-semibold" style={{ color: 'var(--text-muted)' }}>
-                <SlidersHorizontal className="h-3.5 w-3.5" style={{ color: 'var(--accent-purple)' }} />
+                <SlidersHorizontal className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
                 Tốc độ ({playbackRate.toFixed(2)}x):
               </span>
               <div className="flex max-w-[220px] flex-1 items-center gap-2">
-                <div className="relative flex flex-1 items-center">
-                  <div
-                    className="pointer-events-none absolute inset-x-0 h-1.5 overflow-hidden rounded-full"
-                    style={{ backgroundColor: 'var(--bg-input)' }}
-                  >
-                    <div
-                      className="h-full w-full origin-left rounded-full"
-                      style={{
-                        background: 'var(--tiktok-gradient)',
-                        transform: `scaleX(${speedRatio})`,
-                        willChange: 'transform',
-                      }}
-                    />
-                  </div>
-                  <input
-                    type="range"
-                    min="0.5"
-                    max="2"
-                    step="0.05"
-                    value={playbackRate}
-                    onChange={(e) => onChangeSpeed(parseFloat(e.target.value))}
-                    className="tiktok-range relative z-10 w-full bg-transparent"
-                  />
-                </div>
+                <input
+                  type="range"
+                  min="0.5"
+                  max="2"
+                  step="0.05"
+                  value={playbackRate}
+                  onChange={(e) => onChangeSpeed(parseFloat(e.target.value))}
+                  className="h-1 flex-1 cursor-pointer accent-[#2563EB]"
+                />
                 <button
                   onClick={() => onChangeSpeed(1)}
                   className="tt-smooth rounded-lg border px-2.5 py-1 font-semibold active:scale-95"
@@ -204,7 +187,7 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
 
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 font-semibold" style={{ color: 'var(--text-muted)' }}>
-                <Volume2 className="h-3.5 w-3.5" style={{ color: 'var(--accent-pink)' }} />
+                <Volume2 className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
                 TikTok Sound (Loudness):
               </span>
               <button
@@ -228,9 +211,9 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
               isPlaying ? 'vinyl-spinning' : ''
             }`}
             style={{
-              background: currentTrack?.coverUrl ? 'var(--bg-input)' : 'var(--tiktok-gradient)',
+              backgroundColor: 'var(--bg-input)',
               borderColor: isPlaying ? 'var(--accent)' : 'var(--border-color)',
-              transition: 'border-color 240ms cubic-bezier(0.22, 1, 0.36, 1)',
+              transition: 'border-color 220ms cubic-bezier(0.22, 1, 0.36, 1)',
             }}
           >
             {currentTrack?.coverUrl ? (
@@ -243,7 +226,7 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
                 className="h-full w-full object-cover"
               />
             ) : currentTrack ? (
-              <Music className="h-5 w-5 text-slate-950" />
+              <Music className="h-5 w-5" style={{ color: 'var(--accent)' }} />
             ) : (
               <img src="./logo.png?v=2" alt="TikTok Music" className="h-full w-full object-cover" />
             )}
@@ -261,7 +244,7 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
           <button
             onClick={onToggleFx}
             title="Công cụ cắt đoạn & tốc độ"
-            className="tt-smooth inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border hover:border-cyan-400/60 active:scale-95"
+            className="tt-smooth inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border active:scale-95"
             style={{
               backgroundColor: isFxOpen ? 'var(--accent)' : 'var(--bg-input)',
               borderColor: isFxOpen ? 'var(--accent)' : 'var(--border-color)',
@@ -272,33 +255,17 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
           </button>
         </div>
 
-        {/* Thanh tiến trình dùng transform: scaleX GPU-friendly */}
         <div className="mb-2.5 flex items-center gap-2.5 text-[11px]" style={{ color: 'var(--text-muted)' }}>
           <span className="w-9 text-right tabular-nums">{formatTime(currentTime)}</span>
-          <div className="relative flex flex-1 items-center">
-            <div
-              className="pointer-events-none absolute inset-x-0 h-1.5 overflow-hidden rounded-full"
-              style={{ backgroundColor: 'var(--bg-input)' }}
-            >
-              <div
-                className="h-full w-full origin-left rounded-full"
-                style={{
-                  background: 'var(--tiktok-gradient)',
-                  transform: `scaleX(${progress / 100})`,
-                  willChange: 'transform',
-                }}
-              />
-            </div>
-            <input
-              type="range"
-              min="0"
-              max="100"
-              step="0.1"
-              value={progress}
-              onChange={(e) => onSeek(parseFloat(e.target.value))}
-              className="tiktok-range relative z-10 w-full bg-transparent"
-            />
-          </div>
+          <input
+            type="range"
+            min="0"
+            max="100"
+            step="0.1"
+            value={progress}
+            onChange={(e) => onSeek(parseFloat(e.target.value))}
+            className="h-1 flex-1 cursor-pointer accent-[#2563EB]"
+          />
           <span className="w-9 tabular-nums">{formatTime(duration)}</span>
         </div>
 
@@ -306,10 +273,10 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
           <button
             onClick={onToggleShuffle}
             title={isShuffle ? 'Phát ngẫu nhiên: Bật' : 'Phát ngẫu nhiên: Tắt'}
-            className="tt-smooth inline-flex h-10 w-10 items-center justify-center rounded-full hover:bg-slate-500/15 active:scale-90"
+            className="tt-smooth inline-flex h-10 w-10 items-center justify-center rounded-full active:scale-90"
             style={{
-              backgroundColor: isShuffle ? 'rgba(34, 211, 238, 0.16)' : 'transparent',
-              color: isShuffle ? 'var(--accent)' : 'var(--text-muted)',
+              backgroundColor: isShuffle ? 'var(--accent)' : 'transparent',
+              color: isShuffle ? 'var(--accent-text)' : 'var(--text-muted)',
             }}
           >
             <Shuffle className="h-4 w-4" />
@@ -324,14 +291,13 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
             <SkipBack className="h-5 w-5" />
           </button>
 
-          {/* Nút Play/Pause với crossfade opacity + scale */}
           <button
             onClick={onTogglePlay}
             title="Phát / Tạm dừng"
-            className="tt-smooth relative inline-flex h-12 w-12 items-center justify-center rounded-full text-slate-950 hover:scale-105 active:scale-90"
+            className="tt-smooth relative inline-flex h-12 w-12 items-center justify-center rounded-full shadow-md hover:scale-105 active:scale-90"
             style={{
-              background: 'var(--tiktok-gradient)',
-              boxShadow: '0 0 22px rgba(34, 211, 238, 0.35), 0 0 14px rgba(244, 63, 94, 0.3)',
+              backgroundColor: 'var(--accent)',
+              color: 'var(--accent-text)',
               willChange: 'transform',
             }}
           >
@@ -359,10 +325,10 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
           <button
             onClick={onToggleLoop}
             title={loopMode === 'one' ? 'Lặp 1 bài' : loopMode === 'all' ? 'Lặp tất cả' : 'Tắt lặp lại'}
-            className="tt-smooth inline-flex h-10 w-10 items-center justify-center rounded-full hover:bg-slate-500/15 active:scale-90"
+            className="tt-smooth inline-flex h-10 w-10 items-center justify-center rounded-full active:scale-90"
             style={{
-              backgroundColor: loopMode !== 'off' ? 'rgba(244, 63, 94, 0.16)' : 'transparent',
-              color: loopMode !== 'off' ? 'var(--accent-pink)' : 'var(--text-muted)',
+              backgroundColor: loopMode !== 'off' ? 'var(--accent)' : 'transparent',
+              color: loopMode !== 'off' ? 'var(--accent-text)' : 'var(--text-muted)',
             }}
           >
             {loopMode === 'one' ? <Repeat1 className="h-4 w-4" /> : <Repeat className="h-4 w-4" />}

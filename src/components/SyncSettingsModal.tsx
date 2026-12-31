@@ -14,8 +14,6 @@ import {
 } from 'lucide-react';
 import { AppSettings, FirebaseConfigInput } from '../models/types';
 
-export type VisualizerPalette = 'neon' | 'sunset' | 'ocean';
-
 interface SyncSettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -31,8 +29,6 @@ interface SyncSettingsModalProps {
   onToggleShake: () => void;
   isVisualizerOn: boolean;
   onToggleVisualizer: () => void;
-  visualizerPalette: VisualizerPalette;
-  onChangeVisualizerPalette: (palette: VisualizerPalette) => void;
   syncStatus: 'disconnected' | 'connected' | 'error';
   savedFirebaseConfig: FirebaseConfigInput | null;
   onSaveFirebaseConfig: (config: FirebaseConfigInput | null) => Promise<void>;
@@ -54,8 +50,6 @@ export const SyncSettingsModal: React.FC<SyncSettingsModalProps> = ({
   onToggleShake,
   isVisualizerOn,
   onToggleVisualizer,
-  visualizerPalette,
-  onChangeVisualizerPalette,
   syncStatus,
   savedFirebaseConfig,
   onSaveFirebaseConfig,
@@ -220,48 +214,21 @@ export const SyncSettingsModal: React.FC<SyncSettingsModalProps> = ({
             </button>
           </div>
 
-          <div className="py-2.5" style={{ borderColor: 'var(--border-color)' }}>
-            <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-2 font-semibold" style={{ color: 'var(--text-muted)' }}>
-                <Activity className="h-4 w-4" /> Cột sóng nhạc
-              </span>
-              <button
-                onClick={onToggleVisualizer}
-                className="tt-smooth w-16 rounded-lg border py-1 font-semibold active:scale-95"
-                style={{
-                  backgroundColor: isVisualizerOn ? 'var(--accent)' : 'var(--bg-input)',
-                  borderColor: isVisualizerOn ? 'var(--accent)' : 'var(--border-color)',
-                  color: isVisualizerOn ? 'var(--accent-text)' : 'var(--text-main)',
-                }}
-              >
-                {isVisualizerOn ? 'Bật' : 'Tắt'}
-              </button>
-            </div>
-            {isVisualizerOn && (
-              <div className="mt-2 grid grid-cols-3 gap-1.5">
-                {(
-                  [
-                    { id: 'neon', label: 'Neon' },
-                    { id: 'sunset', label: 'Sunset' },
-                    { id: 'ocean', label: 'Ocean' },
-                  ] as const
-                ).map((pal) => (
-                  <button
-                    key={pal.id}
-                    type="button"
-                    onClick={() => onChangeVisualizerPalette(pal.id)}
-                    className="tt-smooth rounded-lg border py-1.5 text-[11px] font-semibold active:scale-95"
-                    style={{
-                      backgroundColor: visualizerPalette === pal.id ? 'var(--accent)' : 'var(--bg-input)',
-                      borderColor: visualizerPalette === pal.id ? 'var(--accent)' : 'var(--border-color)',
-                      color: visualizerPalette === pal.id ? 'var(--accent-text)' : 'var(--text-main)',
-                    }}
-                  >
-                    {pal.label}
-                  </button>
-                ))}
-              </div>
-            )}
+          <div className="flex items-center justify-between py-2.5" style={{ borderColor: 'var(--border-color)' }}>
+            <span className="inline-flex items-center gap-2 font-semibold" style={{ color: 'var(--text-muted)' }}>
+              <Activity className="h-4 w-4" /> Cột sóng nhạc
+            </span>
+            <button
+              onClick={onToggleVisualizer}
+              className="tt-smooth w-16 rounded-lg border py-1 font-semibold active:scale-95"
+              style={{
+                backgroundColor: isVisualizerOn ? 'var(--accent)' : 'var(--bg-input)',
+                borderColor: isVisualizerOn ? 'var(--accent)' : 'var(--border-color)',
+                color: isVisualizerOn ? 'var(--accent-text)' : 'var(--text-main)',
+              }}
+            >
+              {isVisualizerOn ? 'Bật' : 'Tắt'}
+            </button>
           </div>
         </div>
 

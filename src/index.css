@@ -1,38 +1,30 @@
 @import "tailwindcss";
 
 :root {
-  --bg-main: #141821;
-  --bg-card: #1D2330;
-  --bg-input: #262E3F;
-  --border-color: #334155;
+  --bg-main: #181C23;
+  --bg-card: #222832;
+  --bg-input: #2B3340;
+  --border-color: #384354;
   --text-main: #F1F5F9;
   --text-muted: #94A3B8;
-  --accent: #22D3EE;
-  --accent-pink: #F43F5E;
-  --accent-purple: #A855F7;
-  --accent-hover: #06B6D4;
-  --accent-text: #0F172A;
-  --danger: #FB7185;
-  --tiktok-gradient: linear-gradient(135deg, #22D3EE 0%, #A855F7 50%, #F43F5E 100%);
-  --surface-glow: 0 10px 30px -10px rgba(34, 211, 238, 0.25), 0 6px 20px -8px rgba(244, 63, 94, 0.2);
+  --accent: #2563EB;
+  --accent-hover: #1D4ED8;
+  --accent-text: #F8FAFC;
+  --danger: #EF4444;
   --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html.theme-light {
-  --bg-main: #E6EBF2;
+  --bg-main: #E4E9F0;
   --bg-card: #F8FAFC;
-  --bg-input: #EDF2F7;
+  --bg-input: #EEF2F6;
   --border-color: #CBD5E1;
   --text-main: #0F172A;
   --text-muted: #475569;
-  --accent: #0891B2;
-  --accent-pink: #E11D48;
-  --accent-purple: #7C3AED;
-  --accent-hover: #0E7490;
+  --accent: #2563EB;
+  --accent-hover: #1D4ED8;
   --accent-text: #F8FAFC;
   --danger: #DC2626;
-  --tiktok-gradient: linear-gradient(135deg, #0891B2 0%, #7C3AED 50%, #E11D48 100%);
-  --surface-glow: 0 10px 25px -8px rgba(8, 145, 178, 0.22), 0 6px 16px -6px rgba(225, 29, 72, 0.16);
 }
 
 * {
@@ -52,20 +44,6 @@ body {
   -webkit-overflow-scrolling: touch;
 }
 
-body {
-  background-image:
-    radial-gradient(circle at 12% 0%, rgba(34, 211, 238, 0.12), transparent 38%),
-    radial-gradient(circle at 88% 8%, rgba(244, 63, 94, 0.11), transparent 36%),
-    radial-gradient(circle at 50% 100%, rgba(168, 85, 247, 0.1), transparent 45%);
-  background-attachment: fixed;
-}
-
-html.theme-light body {
-  background-image:
-    radial-gradient(circle at 12% 0%, rgba(8, 145, 178, 0.09), transparent 40%),
-    radial-gradient(circle at 88% 8%, rgba(225, 29, 72, 0.08), transparent 38%);
-}
-
 .scrollbar-none {
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
@@ -76,36 +54,11 @@ html.theme-light body {
 
 .tt-smooth {
   transition:
-    transform 240ms var(--ease-smooth),
-    opacity 240ms var(--ease-smooth),
-    border-color 240ms var(--ease-smooth),
-    background-color 240ms var(--ease-smooth),
-    color 240ms var(--ease-smooth);
-}
-
-/* Chip bộ lọc chuyển nền gradient bằng pseudo-element + opacity */
-.cat-chip-btn {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-  transition:
     transform 220ms var(--ease-smooth),
+    opacity 220ms var(--ease-smooth),
     border-color 220ms var(--ease-smooth),
+    background-color 220ms var(--ease-smooth),
     color 220ms var(--ease-smooth);
-}
-
-.cat-chip-btn::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--tiktok-gradient);
-  opacity: 0;
-  transition: opacity 240ms var(--ease-smooth);
-}
-
-.cat-chip-btn.is-active::before {
-  opacity: 1;
 }
 
 @keyframes spinDisc {
@@ -159,7 +112,7 @@ html.theme-light body {
 }
 
 .animate-track-enter {
-  animation: trackEnter 260ms var(--ease-smooth) both;
+  animation: trackEnter 240ms var(--ease-smooth) both;
 }
 
 .track-exiting {
@@ -205,53 +158,12 @@ html.theme-light body {
   animation: indeterminateSlide 1.3s ease-in-out infinite;
 }
 
-/* Custom Range Slider (GPU-friendly thumb transition) */
-.tiktok-range {
-  -webkit-appearance: none;
-  appearance: none;
-  height: 6px;
-  border-radius: 999px;
-  outline: none;
-  cursor: pointer;
-}
-
-.tiktok-range::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: #F1F5F9;
-  border: 2px solid var(--accent-pink);
-  box-shadow: 0 0 8px rgba(244, 63, 94, 0.5);
-  transition: transform 180ms var(--ease-smooth);
-}
-
-.tiktok-range::-webkit-slider-thumb:hover,
-.tiktok-range:active::-webkit-slider-thumb {
-  transform: scale(1.25);
-}
-
-.tiktok-range::-moz-range-thumb {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: #F1F5F9;
-  border: 2px solid var(--accent-pink);
-  box-shadow: 0 0 8px rgba(244, 63, 94, 0.5);
-  transition: transform 180ms var(--ease-smooth);
-}
-
 @media (prefers-reduced-motion: reduce) {
   html,
   body {
     scroll-behavior: auto;
   }
-  .tt-smooth,
-  .cat-chip-btn,
-  .cat-chip-btn::before,
-  .tiktok-range::-webkit-slider-thumb,
-  .tiktok-range::-moz-range-thumb {
+  .tt-smooth {
     transition-duration: 0.01ms !important;
   }
   .vinyl-spinning,
