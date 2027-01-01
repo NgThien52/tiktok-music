@@ -66,6 +66,15 @@ function hideOtaToast() {
 
 export async function checkOtaUpdate(force = false): Promise<void> {
   if (!Capacitor.isNativePlatform()) return;
+  if (import.meta.env.VITE_LOCAL_DEV === 'true') {
+    try {
+      const current = await CapacitorUpdater.current();
+      if (current?.bundle?.id && current.bundle.id !== 'builtin') {
+        await CapacitorUpdater.reset();
+      }
+    } catch {}
+    return;
+  }
   if (isCheckingOta) return;
 
   const now = Date.now();

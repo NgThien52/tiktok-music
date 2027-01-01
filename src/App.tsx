@@ -258,18 +258,32 @@ export default function App() {
     const barWidth = (canvas.width - gap * (barCount - 1)) / barCount;
     const segHeight = 4 * dpr;
     const segGap = 2 * dpr;
+    const isLight = document.documentElement.classList.contains('theme-light');
 
+    const rawHeights = new Array(barCount).fill(0);
     for (let i = 0; i < barCount; i++) {
       const centerDist = Math.abs(i - (barCount - 1) / 2) / Math.max(1, (barCount - 1) / 2);
-      const dataIndex = 3 + Math.floor(centerDist * (bufferLength * 0.55));
-      const rawVal = dataArray[dataIndex] || 0;
+      const binCenter = 2 + Math.floor(centerDist * (bufferLength * 0.42));
+      const b0 = dataArray[Math.max(1, binCenter - 1)] || 0;
+      const b1 = dataArray[binCenter] || 0;
+      const b2 = dataArray[Math.min(bufferLength - 1, binCenter + 1)] || 0;
+      const rawVal = (b0 + b1 * 2 + b2) / 4;
       if (rawVal <= 2) continue;
+      const normalized = Math.pow(rawVal / 255, 1.15);
+      rawHeights[i] = Math.min(1, normalized * (0.9 + centerDist * 0.2));
+    }
 
-      const normalized = Math.pow(rawVal / 255, 1.35);
-      const barHeight = Math.min(canvas.height * 0.85, normalized * (canvas.height * 0.85));
+    for (let i = 0; i < barCount; i++) {
+      const left = rawHeights[Math.max(0, i - 1)];
+      const mid = rawHeights[i];
+      const right = rawHeights[Math.min(barCount - 1, i + 1)];
+      const smoothVal = left * 0.22 + mid * 0.56 + right * 0.22;
+      if (smoothVal <= 0.02) continue;
+
+      const barHeight = Math.min(canvas.height * 0.82, smoothVal * (canvas.height * 0.82));
       const x = i * (barWidth + gap);
-      const alpha = (0.45 + 0.45 * (rawVal / 255)).toFixed(2);
-      ctx.fillStyle = `rgba(37, 99, 235, ${alpha})`;
+      const alpha = (0.32 + 0.48 * smoothVal).toFixed(2);
+      ctx.fillStyle = isLight ? `rgba(51, 65, 85, ${alpha})` : `rgba(226, 232, 240, ${alpha})`;
 
       let currentY = canvas.height;
       while (currentY > canvas.height - barHeight) {
@@ -1420,7 +1434,7 @@ export default function App() {
               <span
                 className={`h-2 w-2 rounded-full ${
                   isFetching
-                    ? 'animate-pulse bg-[#2563EB]'
+                    ? 'animate-pulse bg-slate-200'
                     : syncStatus === 'connected'
                       ? 'bg-emerald-500'
                       : syncStatus === 'error'
@@ -1476,7 +1490,7 @@ export default function App() {
 
           <button
             onClick={() => setIsTimerModalOpen(true)}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl border py-2 text-xs font-semibold shadow-sm tt-smooth hover:border-cyan-400/60 active:scale-95"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl border py-2 text-xs font-semibold shadow-sm tt-smooth active:scale-95"
             style={{
               backgroundColor: timerRemainSec !== null ? 'var(--accent)' : 'var(--bg-card)',
               borderColor: timerRemainSec !== null ? 'var(--accent)' : 'var(--border-color)',
@@ -1933,9 +1947,9 @@ export default function App() {
 
                   {isCurrent && isPlaying && (
                     <div className="absolute inset-0 flex items-end justify-center gap-0.5 bg-slate-950/60 pb-2.5">
-                      <span className="eq-bar-1 w-0.5 rounded bg-[#2563EB]" />
-                      <span className="eq-bar-2 w-0.5 rounded bg-slate-200" />
-                      <span className="eq-bar-3 w-0.5 rounded bg-[#2563EB]" />
+                      <span className="eq-bar-1 w-0.5 rounded bg-slate-200" />
+                      <span className="eq-bar-2 w-0.5 rounded bg-slate-400" />
+                      <span className="eq-bar-3 w-0.5 rounded bg-slate-200" />
                     </div>
                   )}
                 </div>
@@ -1956,12 +1970,12 @@ export default function App() {
                   <div className="truncate text-sm font-semibold" style={{ color: 'var(--text-main)' }}>
                     {t.title}
                   </div>
-                  <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
-                    <span className="max-w-[140px] truncate text-xs" style={{ color: 'var(--text-muted)' }}>
+                  <div className="mt-0.5 flex items-center gap-1.5">
+                    <span className="min-w-0 truncate text-xs" style={{ color: 'var(--text-muted)' }}>
                       {t.author}
                     </span>
                     {t.durationSec > 0 && (
-                      <span className="text-[11px] tabular-nums" style={{ color: 'var(--text-muted)' }}>
+                      <span className="shrink-0 text-[11px] tabular-nums" style={{ color: 'var(--text-muted)' }}>
                         • {formatTime(t.durationSec)}
                       </span>
                     )}
@@ -1977,34 +1991,34 @@ export default function App() {
                 </div>
 
                 {!isSelectMode && (
-                  <div className="flex items-center gap-0.5" style={{ color: 'var(--text-muted)' }}>
+                  <div className="flex shrink-0 items-center gap-0" style={{ color: 'var(--text-muted)' }}>
                     <button
                       onClick={() => downloadTrackById(t)}
                       title="Tải file MP3"
                       className="rounded-lg p-1.5 transition duration-150 hover:bg-slate-500/15 active:scale-90"
                     >
-                      <Download className="h-4 w-4" />
+                      <Download className="h-3.5 w-3.5" />
                     </button>
                     <button
                       onClick={() => setCatModalTrackIds([t.id])}
                       title="Chuyển mục"
                       className="rounded-lg p-1.5 transition duration-150 hover:bg-slate-500/15 active:scale-90"
                     >
-                      <Folder className="h-4 w-4" />
+                      <Folder className="h-3.5 w-3.5" />
                     </button>
                     <button
                       onClick={() => renameTrack(t)}
                       title="Đổi tên"
                       className="rounded-lg p-1.5 transition duration-150 hover:bg-slate-500/15 active:scale-90"
                     >
-                      <Edit3 className="h-4 w-4" />
+                      <Edit3 className="h-3.5 w-3.5" />
                     </button>
                     <button
                       onClick={() => deleteTracksByIds([t.id])}
                       title="Xóa"
                       className="rounded-lg p-1.5 transition duration-150 hover:bg-red-500/15 hover:text-red-400 active:scale-90"
                     >
-                      <Trash2 className="h-4 w-4" />
+                      <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 )}

@@ -7,9 +7,9 @@
   --border-color: #384354;
   --text-main: #F1F5F9;
   --text-muted: #94A3B8;
-  --accent: #2563EB;
-  --accent-hover: #1D4ED8;
-  --accent-text: #F8FAFC;
+  --accent: #E2E8F0;
+  --accent-hover: #CBD5E1;
+  --accent-text: #0F172A;
   --danger: #EF4444;
   --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -21,9 +21,9 @@ html.theme-light {
   --border-color: #CBD5E1;
   --text-main: #0F172A;
   --text-muted: #475569;
-  --accent: #2563EB;
-  --accent-hover: #1D4ED8;
-  --accent-text: #F8FAFC;
+  --accent: #334155;
+  --accent-hover: #1E293B;
+  --accent-text: #F1F5F9;
   --danger: #DC2626;
 }
 

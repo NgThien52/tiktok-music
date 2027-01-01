@@ -3,16 +3,23 @@ package com.ntt.ttmusic;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
 import android.util.Base64;
+import android.view.View;
+import android.view.Window;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
+import androidx.activity.SystemBarStyle;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import com.getcapacitor.BridgeActivity;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -26,10 +33,36 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         try {
-            EdgeToEdge.enable(this);
+            requestWindowFeature(Window.FEATURE_NO_TITLE);
+            supportRequestWindowFeature(Window.FEATURE_NO_TITLE);
+            int barBg = Color.parseColor("#181C23");
+            EdgeToEdge.enable(
+                this,
+                SystemBarStyle.dark(barBg),
+                SystemBarStyle.dark(barBg)
+            );
         } catch (Exception ignored) {
         }
         super.onCreate(savedInstanceState);
+
+        try {
+            if (getSupportActionBar() != null) getSupportActionBar().hide();
+            if (getActionBar() != null) getActionBar().hide();
+            int bgColor = Color.parseColor("#181C23");
+            getWindow().getDecorView().setBackgroundColor(bgColor);
+            View content = findViewById(android.R.id.content);
+            if (content != null) {
+                content.setBackgroundColor(bgColor);
+                ViewCompat.setOnApplyWindowInsetsListener(content, (v, windowInsets) -> {
+                    Insets insets = windowInsets.getInsets(
+                        WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
+                    );
+                    v.setPadding(insets.left, insets.top, insets.right, insets.bottom);
+                    return WindowInsetsCompat.CONSUMED;
+                });
+            }
+        } catch (Exception ignored) {
+        }
 
         try {
             if (getBridge() != null && getBridge().getWebView() != null) {
