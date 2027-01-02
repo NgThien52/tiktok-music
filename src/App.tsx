@@ -12,18 +12,28 @@ import {
   GripVertical,
   Loader2,
   Music,
+  Palette,
   Play,
   Plus,
   Save,
+  Scissors,
   Search,
   Settings,
   Trash2,
   Upload,
   X,
 } from 'lucide-react';
+import { AudioStudioView } from './components/AudioStudioView';
 import { LoopMode, PlayerControls } from './components/PlayerControls';
-import { SyncSettingsModal } from './components/SyncSettingsModal';
+import { SettingsView } from './components/SettingsView';
+import { ThemeBackdrop } from './components/ThemeBackdrop';
+import { ThemeStoreView } from './components/ThemeStoreView';
 import { migrateLocalData } from './models/migration';
+import {
+  applyThemePresetToDocument,
+  getThemePresetById,
+  resolveActiveThemePreset,
+} from './models/themes';
 import { AppSettings, FirebaseConfigInput, PlaylistRecord, TrackRecord } from './models/types';
 import { readClipboardText } from './ota';
 import {
@@ -38,6 +48,8 @@ import {
   disconnectFirebaseSync,
   getSavedFirebaseConfig,
   mergeByUpdatedAt,
+  normalizePlaylistRecord,
+  normalizeTrackRecord,
   pushAllToRemote,
   pushPlaylistToRemote,
   pushTrackToRemote,
@@ -55,8 +67,10 @@ import {
 } from './services/storage';
 
 type SortMode = 'newest' | 'oldest' | 'az' | 'custom';
+type AppTab = 'library' | 'studio' | 'themes' | 'settings';
 
 export default function App() {
+  const [activeTab, setActiveTab] = useState<AppTab>('library');
   const [tracks, setTracks] = useState<TrackRecord[]>([]);
   const [playlists, setPlaylists] = useState<PlaylistRecord[]>([]);
   const [settings, setSettings] = useState<AppSettings>(() => loadSettingsLocal());
@@ -83,7 +97,6 @@ export default function App() {
   const [catModalTrackIds, setCatModalTrackIds] = useState<string[] | null>(null);
   const [isTimerModalOpen, setIsTimerModalOpen] = useState(false);
   const [isBackupModalOpen, setIsBackupModalOpen] = useState(false);
-  const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
 
   // Sleep timer
   const [timerRemainSec, setTimerRemainSec] = useState<number | null>(null);
@@ -172,23 +185,35 @@ export default function App() {
     }
   }, []);
 
+  const activeThemePreset = useMemo(
+    () => resolveActiveThemePreset(settings.theme, settings.themeId),
+    [settings.theme, settings.themeId],
+  );
+
   // Theme application
   useEffect(() => {
     const applyTheme = () => {
-      const prefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
-      const useLight = settings.theme === 'light' || (settings.theme === 'system' && prefersLight);
-      document.documentElement.classList.toggle('theme-light', useLight);
+      const preset = resolveActiveThemePreset(settings.theme, settings.themeId);
+      applyThemePresetToDocument(preset);
     };
     applyTheme();
     const mq = window.matchMedia('(prefers-color-scheme: light)');
     mq.addEventListener('change', applyTheme);
     return () => mq.removeEventListener('change', applyTheme);
-  }, [settings.theme]);
+  }, [settings.theme, settings.themeId]);
 
-  const handleChangeTheme = (theme: AppSettings['theme']) => {
-    const next: AppSettings = { ...settings, theme, updatedAt: Date.now() };
+  const handleApplyThemeId = (themeId: string) => {
+    const preset = getThemePresetById(themeId);
+    const next: AppSettings = {
+      ...settings,
+      theme: preset.isLight ? 'light' : 'dark',
+      themeId: preset.id,
+      updatedAt: Date.now(),
+    };
     setSettings(next);
     saveSettingsLocal(next);
+    applyThemePresetToDocument(preset);
+    setStatus(`Đã áp dụng chủ đề: ${preset.name}`);
   };
 
   // Active (non-deleted) lists
@@ -200,11 +225,13 @@ export default function App() {
     let list =
       selectedPlaylistId === 'all'
         ? [...activeTracks]
-        : activeTracks.filter((t) => t.playlistIds.includes(selectedPlaylistId));
+        : activeTracks.filter((t) => Array.isArray(t.playlistIds) && t.playlistIds.includes(selectedPlaylistId));
 
     if (q) {
       list = list.filter(
-        (t) => t.title.toLowerCase().includes(q) || t.author.toLowerCase().includes(q),
+        (t) =>
+          (t.title || '').toLowerCase().includes(q) ||
+          (t.author || '').toLowerCase().includes(q),
       );
     }
 
@@ -213,7 +240,7 @@ export default function App() {
     } else if (sortMode === 'oldest') {
       list.sort((a, b) => (a.createdAt || a.updatedAt) - (b.createdAt || b.updatedAt));
     } else if (sortMode === 'az') {
-      list.sort((a, b) => a.title.localeCompare(b.title, 'vi'));
+      list.sort((a, b) => (a.title || '').localeCompare(b.title || '', 'vi'));
     } else {
       list.sort((a, b) => (a.sortOrder ?? Number.MAX_SAFE_INTEGER) - (b.sortOrder ?? Number.MAX_SAFE_INTEGER));
     }
@@ -258,7 +285,8 @@ export default function App() {
     const barWidth = (canvas.width - gap * (barCount - 1)) / barCount;
     const segHeight = 4 * dpr;
     const segGap = 2 * dpr;
-    const isLight = document.documentElement.classList.contains('theme-light');
+    const accentRgb =
+      getComputedStyle(document.documentElement).getPropertyValue('--accent-rgb').trim() || '226, 232, 240';
 
     const rawHeights = new Array(barCount).fill(0);
     for (let i = 0; i < barCount; i++) {
@@ -283,7 +311,7 @@ export default function App() {
       const barHeight = Math.min(canvas.height * 0.82, smoothVal * (canvas.height * 0.82));
       const x = i * (barWidth + gap);
       const alpha = (0.32 + 0.48 * smoothVal).toFixed(2);
-      ctx.fillStyle = isLight ? `rgba(51, 65, 85, ${alpha})` : `rgba(226, 232, 240, ${alpha})`;
+      ctx.fillStyle = `rgba(${accentRgb}, ${alpha})`;
 
       let currentY = canvas.height;
       while (currentY > canvas.height - barHeight) {
@@ -490,13 +518,13 @@ export default function App() {
       audio.src = nextUrl;
       audio.defaultPlaybackRate = rate;
       audio.playbackRate = rate;
-      audio.load();
       updateMediaSession(track, true);
 
       try {
         initAudioGraph();
         if (audioCtxRef.current?.state === 'suspended') {
-          await audioCtxRef.current.resume();
+          // Không await resume() vì trên Android WebView khi tắt màn hình có thể bị treo, chặn audio.play()
+          audioCtxRef.current.resume().catch(() => {});
         }
         await audio.play();
         audio.playbackRate = rate;
@@ -559,14 +587,56 @@ export default function App() {
     }
   }, [initAudioGraph, playTrackById]);
 
-  // MediaSession action handlers
+  // MediaSession action handlers & Android Notification controls
   useEffect(() => {
-    if (!('mediaSession' in navigator)) return;
-    navigator.mediaSession.setActionHandler('play', () => togglePlay());
-    navigator.mediaSession.setActionHandler('pause', () => audioRef.current?.pause());
-    navigator.mediaSession.setActionHandler('nexttrack', () => nextTrack());
-    navigator.mediaSession.setActionHandler('previoustrack', () => prevTrack());
+    (window as any).__mediaControl = (action: string) => {
+      if (action === 'toggle') togglePlay();
+      else if (action === 'play') {
+        if (audioRef.current?.paused) togglePlay();
+      } else if (action === 'pause') {
+        audioRef.current?.pause();
+      } else if (action === 'next') nextTrack();
+      else if (action === 'prev') prevTrack();
+    };
+    (window as any).__mediaSeek = (positionMs: number) => {
+      if (audioRef.current && Number.isFinite(positionMs) && positionMs >= 0) {
+        audioRef.current.currentTime = positionMs / 1000;
+        setCurrentTime(positionMs / 1000);
+      }
+    };
+    if ('mediaSession' in navigator) {
+      navigator.mediaSession.setActionHandler('play', () => togglePlay());
+      navigator.mediaSession.setActionHandler('pause', () => audioRef.current?.pause());
+      navigator.mediaSession.setActionHandler('nexttrack', () => nextTrack());
+      navigator.mediaSession.setActionHandler('previoustrack', () => prevTrack());
+    }
+    return () => {
+      delete (window as any).__mediaControl;
+      delete (window as any).__mediaSeek;
+    };
   }, [nextTrack, prevTrack, togglePlay]);
+
+  useEffect(() => {
+    try {
+      const bridge = (window as any).AndroidShareBridge;
+      if (bridge && typeof bridge.updatePlaybackNotification === 'function') {
+        if (currentTrack) {
+          const durMs = Math.round((duration || currentTrack.durationSec || 0) * 1000);
+          const posMs = Math.round((audioRef.current?.currentTime || 0) * 1000);
+          bridge.updatePlaybackNotification(
+            currentTrack.title,
+            currentTrack.author || 'TikTok Music',
+            currentTrack.coverUrl || '',
+            isPlaying,
+            durMs,
+            posMs,
+          );
+        } else {
+          bridge.updatePlaybackNotification('', '', '', false, 0, 0);
+        }
+      }
+    } catch {}
+  }, [currentTrack, isPlaying, duration]);
 
   // Audio events
   useEffect(() => {
@@ -593,14 +663,22 @@ export default function App() {
 
     const onPlay = () => {
       initAudioGraph();
-      if (audioCtxRef.current?.state === 'suspended') audioCtxRef.current.resume();
+      if (audioCtxRef.current?.state === 'suspended') {
+        audioCtxRef.current.resume().catch(() => {});
+      }
       setIsPlaying(true);
+      try {
+        (window as any).AndroidShareBridge?.setPlaybackWakeLock?.(true);
+      } catch {}
       const t = tracksRef.current.find((item) => item.id === currentTrackIdRef.current);
       if (t) updateMediaSession(t, true);
     };
 
     const onPause = () => {
       setIsPlaying(false);
+      try {
+        (window as any).AndroidShareBridge?.setPlaybackWakeLock?.(false);
+      } catch {}
       if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused';
     };
 
@@ -608,6 +686,29 @@ export default function App() {
       if (!Number.isFinite(audio.duration) || audio.duration <= 0) return;
       if (pointARef.current !== null && pointBRef.current !== null && audio.currentTime >= pointBRef.current) {
         audio.currentTime = pointARef.current;
+      }
+      // Fallback chuyển bài khi tắt màn hình nếu sự kiện ended bị trễ trên Android WebView
+      if (
+        pointARef.current === null &&
+        pointBRef.current === null &&
+        loopModeRef.current !== 'one' &&
+        audio.duration > 1 &&
+        audio.duration - audio.currentTime <= 0.25 &&
+        !audio.paused
+      ) {
+        const pool =
+          visibleTracksRef.current.length > 0
+            ? visibleTracksRef.current
+            : tracksRef.current.filter((t) => !t.deleted);
+        const curIdx = pool.findIndex((t) => t.id === currentTrackIdRef.current);
+        const hasNext =
+          loopModeRef.current === 'all' ||
+          isShuffleRef.current ||
+          (curIdx >= 0 && curIdx + 1 < pool.length);
+        if (hasNext) {
+          handleCompletion();
+          return;
+        }
       }
       setCurrentTime(audio.currentTime);
       setDuration(audio.duration);
@@ -768,8 +869,22 @@ export default function App() {
       const ok = await connectFirebaseSync(
         cfg,
         (remoteTracks, remotePlaylists) => {
-          const trackMerge = mergeByUpdatedAt(tracksRef.current, remoteTracks);
-          const playlistMerge = mergeByUpdatedAt(playlistsRef.current, remotePlaylists);
+          // Chuẩn hóa bản ghi từ Firebase (Firebase xóa mảng rỗng playlistIds/trackIds)
+          const cleanRemoteTracks: Record<string, TrackRecord> = {};
+          for (const [id, t] of Object.entries(remoteTracks || {})) {
+            if (t && typeof t.updatedAt === 'number') {
+              cleanRemoteTracks[id] = normalizeTrackRecord(t, id);
+            }
+          }
+          const cleanRemotePlaylists: Record<string, PlaylistRecord> = {};
+          for (const [id, p] of Object.entries(remotePlaylists || {})) {
+            if (p && typeof p.updatedAt === 'number') {
+              cleanRemotePlaylists[id] = normalizePlaylistRecord(p, id);
+            }
+          }
+
+          const trackMerge = mergeByUpdatedAt(tracksRef.current, cleanRemoteTracks);
+          const playlistMerge = mergeByUpdatedAt(playlistsRef.current, cleanRemotePlaylists);
           if (trackMerge.changed) {
             setTracks(trackMerge.merged);
             saveTracksLocal(trackMerge.merged);
@@ -781,13 +896,13 @@ export default function App() {
           if (!initialPushDone) {
             initialPushDone = true;
             for (const t of trackMerge.merged) {
-              const r = remoteTracks[t.id];
+              const r = cleanRemoteTracks[t.id];
               if (!r || t.updatedAt > (r.updatedAt || 0)) {
                 pushTrackToRemote(cfg.syncRoomKey, t).catch(() => {});
               }
             }
             for (const p of playlistMerge.merged) {
-              const r = remotePlaylists[p.id];
+              const r = cleanRemotePlaylists[p.id];
               if (!r || p.updatedAt > (r.updatedAt || 0)) {
                 pushPlaylistToRemote(cfg.syncRoomKey, p).catch(() => {});
               }
@@ -909,10 +1024,6 @@ export default function App() {
 
   // Hardware back button handling (both @capacitor/app and MainActivity bridge)
   const handleHardwareBack = useCallback(() => {
-    if (isSettingsModalOpen) {
-      setIsSettingsModalOpen(false);
-      return true;
-    }
     if (isBackupModalOpen) {
       setIsBackupModalOpen(false);
       return true;
@@ -934,16 +1045,17 @@ export default function App() {
       setSelectedIds(new Set());
       return true;
     }
+    if (activeTab !== 'library') {
+      setActiveTab('library');
+      return true;
+    }
     return false;
-  }, [catModalTrackIds, isBackupModalOpen, isFxOpen, isSelectMode, isSettingsModalOpen, isTimerModalOpen]);
+  }, [activeTab, catModalTrackIds, isBackupModalOpen, isFxOpen, isSelectMode, isTimerModalOpen]);
 
   useEffect(() => {
     (window as any).__handleHardwareBack = handleHardwareBack;
-    const listener = CapacitorApp.addListener('backButton', ({ canGoBack }) => {
-      const handled = handleHardwareBack();
-      if (!handled && !canGoBack) {
-        CapacitorApp.exitApp();
-      }
+    const listener = CapacitorApp.addListener('backButton', () => {
+      handleHardwareBack();
     });
     return () => {
       listener.then((h) => h.remove()).catch(() => {});
@@ -1087,7 +1199,7 @@ export default function App() {
       p.id === playlistId ? { ...p, deleted: true, updatedAt: now } : p,
     );
     const nextTracks = tracks.map((t) =>
-      t.playlistIds.includes(playlistId)
+      Array.isArray(t.playlistIds) && t.playlistIds.includes(playlistId)
         ? { ...t, playlistIds: t.playlistIds.filter((id) => id !== playlistId), updatedAt: now }
         : t,
     );
@@ -1375,44 +1487,49 @@ export default function App() {
 
   const canDrag = sortMode === 'custom' && !searchQuery.trim() && !isSelectMode;
 
+  const showPlayer = activeTab === 'library' || activeTab === 'studio';
+
   return (
     <div
-      className="mx-auto min-h-screen max-w-[600px] px-4"
+      className="relative mx-auto min-h-screen max-w-[600px] px-4"
       style={{
-        paddingTop: 'calc(14px + env(safe-area-inset-top, 0px))',
-        paddingBottom: isFxOpen
-          ? 'calc(390px + env(safe-area-inset-bottom, 0px))'
-          : 'calc(240px + env(safe-area-inset-bottom, 0px))',
+        paddingTop: 'calc(10px + env(safe-area-inset-top, 0px))',
+        paddingBottom: showPlayer
+          ? 'calc(210px + env(safe-area-inset-bottom, 0px))'
+          : 'calc(76px + env(safe-area-inset-bottom, 0px))',
       }}
     >
+      {/* Lớp nền nghệ thuật đa tầng cố định theo chủ đề đang chọn */}
+      <ThemeBackdrop preset={activeThemePreset} variant="fullscreen" />
       {/* Toast Notification */}
       {toastMsg && (
-        <div
-          className={`${toastLeaving ? 'toast-exit' : 'toast-enter'} fixed left-1/2 top-4 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold shadow-xl backdrop-blur-md`}
-          style={{
-            backgroundColor: 'color-mix(in srgb, var(--bg-card) 92%, transparent)',
-            borderColor: toastMsg.isError ? 'var(--danger)' : 'var(--accent)',
-            color: toastMsg.isError ? 'var(--danger)' : 'var(--text-main)',
-            boxShadow: 'var(--surface-glow)',
-            willChange: 'transform, opacity',
-          }}
-        >
-          <CheckCircle2
-            className="h-4 w-4 shrink-0"
-            style={{ color: toastMsg.isError ? 'var(--danger)' : 'var(--accent)' }}
-          />
-          <span className="max-w-[75vw] truncate">{toastMsg.text}</span>
+        <div className="pointer-events-none fixed inset-x-0 top-4 z-50 flex justify-center px-4">
+          <div
+            className={`${toastLeaving ? 'toast-exit' : 'toast-enter'} flex max-w-full items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold shadow-xl backdrop-blur-md`}
+            style={{
+              backgroundColor: 'color-mix(in srgb, var(--bg-card) 92%, transparent)',
+              borderColor: toastMsg.isError ? 'var(--danger)' : 'var(--accent)',
+              color: toastMsg.isError ? 'var(--danger)' : 'var(--text-main)',
+              willChange: 'transform, opacity',
+            }}
+          >
+            <CheckCircle2
+              className="h-4 w-4 shrink-0"
+              style={{ color: toastMsg.isError ? 'var(--danger)' : 'var(--accent)' }}
+            />
+            <span className="truncate">{toastMsg.text}</span>
+          </div>
         </div>
       )}
 
       {/* Header */}
-      <header className="mb-3.5 flex flex-col gap-3">
+      <header className="mb-2 flex flex-col gap-2">
         <div className="flex items-center justify-between gap-2">
-          <h1 className="flex items-center gap-2.5 text-xl font-bold tracking-tight" style={{ color: 'var(--text-main)' }}>
+          <h1 className="flex items-center gap-2 text-lg font-bold tracking-tight" style={{ color: 'var(--text-main)' }}>
             <img
               src="./logo.png?v=2"
               alt="TikTok Music"
-              className="h-8 w-8 rounded-xl border object-contain p-0.5 shadow-sm tt-smooth hover:scale-105"
+              className="h-7 w-7 rounded-lg border object-contain p-0.5 shadow-sm tt-smooth hover:scale-105"
               style={{
                 borderColor: 'var(--border-color)',
                 backgroundColor: 'var(--bg-card)',
@@ -1420,11 +1537,11 @@ export default function App() {
             />
             <span>TikTok Music</span>
           </h1>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             <button
-              onClick={() => setIsSettingsModalOpen(true)}
+              onClick={() => setActiveTab('settings')}
               title="Trạng thái đồng bộ dữ liệu"
-              className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[11px] font-semibold tt-smooth active:scale-95"
+              className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold tt-smooth active:scale-95"
               style={{
                 backgroundColor: 'var(--bg-card)',
                 borderColor: 'var(--border-color)',
@@ -1455,79 +1572,68 @@ export default function App() {
                 {syncStatus === 'connected' ? 'Đồng bộ' : 'Lưu máy'}
               </span>
             </button>
-
-            <button
-              onClick={() => setIsSettingsModalOpen(true)}
-              title="Cài đặt & Đồng bộ"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border tt-smooth hover:border-cyan-400/50 hover:rotate-45 active:scale-95"
-              style={{
-                backgroundColor: 'var(--bg-card)',
-                borderColor: 'var(--border-color)',
-                color: 'var(--text-main)',
-              }}
-            >
-              <Settings className="h-4 w-4" />
-            </button>
           </div>
         </div>
 
-        <div className="grid grid-cols-4 gap-2">
+        {activeTab === 'library' && (
+        <div className="grid grid-cols-4 gap-1.5">
           <button
             onClick={() => {
               setIsSelectMode((v) => !v);
               setSelectedIds(new Set());
             }}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl border py-2 text-xs font-semibold shadow-sm tt-smooth hover:border-cyan-400/60 active:scale-95"
+            className="inline-flex items-center justify-center gap-1 rounded-lg border py-1.5 text-[11px] font-semibold tt-smooth active:scale-95"
             style={{
               backgroundColor: isSelectMode ? 'var(--accent)' : 'var(--bg-card)',
               borderColor: isSelectMode ? 'var(--accent)' : 'var(--border-color)',
               color: isSelectMode ? 'var(--accent-text)' : 'var(--text-main)',
             }}
           >
-            {isSelectMode ? <X className="h-4 w-4" /> : <CheckSquare className="h-4 w-4" />}
+            {isSelectMode ? <X className="h-3.5 w-3.5" /> : <CheckSquare className="h-3.5 w-3.5" />}
             <span>{isSelectMode ? 'Hủy' : 'Chọn'}</span>
           </button>
 
           <button
             onClick={() => setIsTimerModalOpen(true)}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl border py-2 text-xs font-semibold shadow-sm tt-smooth active:scale-95"
+            className="inline-flex items-center justify-center gap-1 rounded-lg border py-1.5 text-[11px] font-semibold tt-smooth active:scale-95"
             style={{
               backgroundColor: timerRemainSec !== null ? 'var(--accent)' : 'var(--bg-card)',
               borderColor: timerRemainSec !== null ? 'var(--accent)' : 'var(--border-color)',
               color: timerRemainSec !== null ? 'var(--accent-text)' : 'var(--text-main)',
             }}
           >
-            <Clock className="h-4 w-4" />
+            <Clock className="h-3.5 w-3.5" />
             <span>{timerRemainSec !== null ? formatTime(timerRemainSec) : 'Hẹn giờ'}</span>
           </button>
 
           <button
             onClick={() => localAudioInputRef.current?.click()}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl border py-2 text-xs font-semibold shadow-sm tt-smooth hover:border-cyan-400/60 active:scale-95"
+            className="inline-flex items-center justify-center gap-1 rounded-lg border py-1.5 text-[11px] font-semibold tt-smooth active:scale-95"
             style={{
               backgroundColor: 'var(--bg-card)',
               borderColor: 'var(--border-color)',
               color: 'var(--text-main)',
             }}
           >
-            <Plus className="h-4 w-4" />
+            <Plus className="h-3.5 w-3.5" />
             <span>File</span>
           </button>
 
           <button
             onClick={() => setIsBackupModalOpen(true)}
             title="Sao lưu / Khôi phục"
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl border py-2 text-xs font-semibold shadow-sm tt-smooth hover:border-cyan-400/60 active:scale-95"
+            className="inline-flex items-center justify-center gap-1 rounded-lg border py-1.5 text-[11px] font-semibold tt-smooth active:scale-95"
             style={{
               backgroundColor: 'var(--bg-card)',
               borderColor: 'var(--border-color)',
               color: 'var(--text-main)',
             }}
           >
-            <Save className="h-4 w-4" />
+            <Save className="h-3.5 w-3.5" />
             <span>Lưu</span>
           </button>
         </div>
+        )}
       </header>
 
       <input
@@ -1546,27 +1652,137 @@ export default function App() {
         onChange={handleImportBackup}
       />
 
-      {/* URL Input */}
-      <div className="mb-2 flex gap-1.5">
-        <button
-          onClick={handlePaste}
-          title="Dán từ bộ nhớ tạm"
-          className="inline-flex items-center gap-1 rounded-xl border px-3 text-xs font-semibold tt-smooth hover:border-cyan-400/60 active:scale-95"
-          style={{
-            backgroundColor: 'var(--bg-card)',
-            borderColor: 'var(--border-color)',
-            color: 'var(--text-main)',
+      {activeTab === 'studio' && (
+        <AudioStudioView
+          tracks={activeTracks}
+          currentTrack={currentTrack}
+          currentTime={currentTime}
+          playbackRate={playbackRate}
+          pointA={pointA}
+          pointB={pointB}
+          onChangeSpeed={(rate) => {
+            setPlaybackRate(rate);
+            if (audioRef.current) {
+              audioRef.current.defaultPlaybackRate = rate;
+              audioRef.current.playbackRate = rate;
+            }
           }}
-        >
-          <ClipboardPaste className="h-3.5 w-3.5" />
-          <span>Dán</span>
-        </button>
+          onSetPointA={(sec) => setPointA(sec)}
+          onSetPointB={(sec) => setPointB(sec)}
+          onPlayTrackAt={async (trackId, startSec) => {
+            await playTrackById(trackId);
+            if (startSec !== undefined && audioRef.current) {
+              setTimeout(() => {
+                if (audioRef.current) audioRef.current.currentTime = startSec;
+              }, 120);
+            }
+          }}
+          onSaveCreatedTrack={async (blob, title, author, durationSec, coverUrl) => {
+            const now = Date.now();
+            const id = `studio_${now}_${Math.random().toString(36).slice(2, 6)}`;
+            await saveAudioBlob(id, blob);
+            const newTrack: TrackRecord = {
+              id,
+              title,
+              author,
+              sourceUrl: '',
+              audioUrl: '',
+              coverUrl,
+              durationSec,
+              playlistIds: selectedPlaylistId !== 'all' ? [selectedPlaylistId] : [],
+              createdAt: now,
+              updatedAt: now,
+              deleted: false,
+              hasLocalBlob: true,
+            };
+            const next = [newTrack, ...tracks];
+            tracksRef.current = next;
+            setTracks(next);
+            saveTracksLocal(next);
+            if (firebaseConfig && syncStatus === 'connected') {
+              pushTrackToRemote(firebaseConfig.syncRoomKey, newTrack).catch(() => {});
+            }
+            setStatus(`Đã lưu "${title}" vào Thư viện!`);
+            setActiveTab('library');
+            await playTrackById(id);
+          }}
+          onNotify={(msg, isError) => setStatus(msg, isError)}
+        />
+      )}
+
+      {activeTab === 'themes' && (
+        <ThemeStoreView
+          activeThemeId={activeThemePreset.id}
+          onApplyTheme={handleApplyThemeId}
+        />
+      )}
+
+      {activeTab === 'settings' && (
+        <SettingsView
+          isLoudnessOn={isLoudnessOn}
+          onToggleLoudness={() => {
+            const next = !isLoudnessOn;
+            setIsLoudnessOn(next);
+            localStorage.setItem('tt_loudness_on', String(next));
+          }}
+          isNormOn={isNormOn}
+          onToggleNorm={() => {
+            const next = !isNormOn;
+            setIsNormOn(next);
+            localStorage.setItem('tt_norm_on', String(next));
+          }}
+          isBassOn={isBassOn}
+          onToggleBass={() => {
+            const next = !isBassOn;
+            setIsBassOn(next);
+            localStorage.setItem('tt_bass_on', String(next));
+          }}
+          isShakeEnabled={isShakeEnabled}
+          onToggleShake={async () => {
+            if (!isShakeEnabled && typeof (DeviceMotionEvent as any)?.requestPermission === 'function') {
+              try {
+                const perm = await (DeviceMotionEvent as any).requestPermission();
+                if (perm !== 'granted') return;
+              } catch {}
+            }
+            const next = !isShakeEnabled;
+            setIsShakeEnabled(next);
+            localStorage.setItem('tt_shake_on', String(next));
+          }}
+          isVisualizerOn={isVisualizerOn}
+          onToggleVisualizer={() => {
+            const next = !isVisualizerOn;
+            setIsVisualizerOn(next);
+            localStorage.setItem('tt_visualizer_on', String(next));
+          }}
+          syncStatus={syncStatus}
+          savedFirebaseConfig={firebaseConfig}
+          onSaveFirebaseConfig={async (cfg) => {
+            saveFirebaseConfig(cfg);
+            setFirebaseConfig(cfg);
+            await setupFirebase(cfg);
+          }}
+          onForceSync={async () => {
+            if (firebaseConfig) {
+              await pushAllToRemote(firebaseConfig.syncRoomKey, tracks, playlists);
+              setStatus('Đã đồng bộ dữ liệu lên Firebase!');
+            }
+          }}
+          onExportBackup={handleExportBackup}
+          onImportBackup={() => backupFileInputRef.current?.click()}
+        />
+      )}
+
+      {activeTab === 'library' && (
+      <>
+      {/* URL Input (gọn gàng, bỏ nút Dán) */}
+      <div className="mb-1.5 flex gap-1.5">
         <input
           type="text"
           value={urlInput}
           onChange={(e) => setUrlInput(e.target.value)}
-          placeholder="Dán link video TikTok..."
-          className="min-w-0 flex-1 rounded-xl border px-3 py-2.5 text-sm outline-none tt-smooth focus:border-cyan-400/70"
+          placeholder="Nhập hoặc chia sẻ link TikTok..."
+          className="min-w-0 flex-1 rounded-lg border px-3 py-1.5 text-xs outline-none tt-smooth"
           style={{
             backgroundColor: 'var(--bg-input)',
             borderColor: 'var(--border-color)',
@@ -1576,7 +1792,7 @@ export default function App() {
         <button
           onClick={() => handleAddTrack()}
           disabled={isFetching}
-          className="inline-flex items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold tt-smooth active:scale-95 disabled:opacity-60"
+          className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold tt-smooth active:scale-95 disabled:opacity-60"
           style={{
             backgroundColor: 'var(--accent)',
             color: 'var(--accent-text)',
@@ -1589,7 +1805,7 @@ export default function App() {
 
       {isFetching && (
         <div
-          className="mb-2 h-1 w-full overflow-hidden rounded-full"
+          className="mb-1.5 h-1 w-full overflow-hidden rounded-full"
           style={{ backgroundColor: 'var(--bg-input)' }}
         >
           <div
@@ -1601,7 +1817,7 @@ export default function App() {
 
       {statusMsg.text && (
         <div
-          className="mb-2.5 min-h-[18px] px-1 text-xs font-medium"
+          className="mb-1.5 min-h-[16px] px-1 text-[11px] font-medium"
           style={{ color: statusMsg.isError ? 'var(--danger)' : 'var(--text-muted)' }}
         >
           {statusMsg.text}
@@ -1609,10 +1825,10 @@ export default function App() {
       )}
 
       {/* Search & Sort */}
-      <div className="mb-2.5 flex gap-1.5">
+      <div className="mb-2 flex gap-1.5">
         <div className="relative min-w-0 flex-1">
           <Search
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2"
+            className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2"
             style={{ color: 'var(--text-muted)' }}
           />
           <input
@@ -1620,7 +1836,7 @@ export default function App() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Tìm tên bài hoặc tác giả..."
-            className="w-full rounded-xl border py-2 pl-9 pr-3 text-xs outline-none"
+            className="w-full rounded-lg border py-1.5 pl-8 pr-3 text-xs outline-none"
             style={{
               backgroundColor: 'var(--bg-input)',
               borderColor: 'var(--border-color)',
@@ -1631,7 +1847,7 @@ export default function App() {
         <select
           value={sortMode}
           onChange={(e) => setSortMode(e.target.value as SortMode)}
-          className="rounded-xl border px-2 py-2 text-xs outline-none"
+          className="rounded-lg border px-2 py-1.5 text-xs outline-none"
           style={{
             backgroundColor: 'var(--bg-input)',
             borderColor: 'var(--border-color)',
@@ -1645,59 +1861,137 @@ export default function App() {
         </select>
       </div>
 
-      {/* Category Bar */}
-      <div className="scrollbar-none mb-2.5 flex items-center gap-2 overflow-x-auto pb-1">
-        <button
-          onClick={() => {
-            setSelectedPlaylistId('all');
-            setSelectedIds(new Set());
-          }}
-          className="tt-smooth shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold active:scale-95"
-          style={{
-            backgroundColor: selectedPlaylistId === 'all' ? 'var(--accent)' : 'var(--bg-card)',
-            borderColor: selectedPlaylistId === 'all' ? 'var(--accent)' : 'var(--border-color)',
-            color: selectedPlaylistId === 'all' ? 'var(--accent-text)' : 'var(--text-muted)',
-          }}
-        >
-          Tất cả
-        </button>
-
-        {activePlaylists.map((pl) => (
-          <div
-            key={pl.id}
-            onClick={() => {
-              setSelectedPlaylistId(pl.id);
-              setSelectedIds(new Set());
-            }}
-            className="tt-smooth inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold active:scale-95"
+      {/* Compact Folder Cards Shelf */}
+      <section className="mb-2">
+        <div className="mb-1.5 flex items-center justify-between">
+          <span
+            className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider"
+            style={{ color: 'var(--text-muted)' }}
+          >
+            <Folder className="h-3 w-3" />
+            Thư mục ({activePlaylists.length + 1})
+          </span>
+          <button
+            onClick={createPlaylist}
+            className="tt-smooth inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold active:scale-95"
             style={{
-              backgroundColor: selectedPlaylistId === pl.id ? 'var(--accent)' : 'var(--bg-card)',
-              borderColor: selectedPlaylistId === pl.id ? 'var(--accent)' : 'var(--border-color)',
-              color: selectedPlaylistId === pl.id ? 'var(--accent-text)' : 'var(--text-muted)',
+              backgroundColor: 'var(--bg-card)',
+              borderColor: 'var(--border-color)',
+              color: 'var(--text-main)',
             }}
           >
-            <span>{pl.name}</span>
-            <button
-              onClick={(e) => deletePlaylist(e, pl.id)}
-              className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-slate-950/20 text-[11px]"
-            >
-              ×
-            </button>
-          </div>
-        ))}
+            <Plus className="h-3 w-3" />
+            Tạo mục
+          </button>
+        </div>
 
-        <button
-          onClick={createPlaylist}
-          className="tt-smooth shrink-0 rounded-full border border-dashed px-3 py-1.5 text-xs font-semibold active:scale-95"
-          style={{
-            backgroundColor: 'var(--bg-card)',
-            borderColor: 'var(--border-color)',
-            color: 'var(--text-main)',
-          }}
-        >
-          + Tạo mục
-        </button>
-      </div>
+        <div className="scrollbar-none flex items-center gap-2 overflow-x-auto pb-1">
+          {/* Compact Card Tất cả */}
+          {(() => {
+            const isAllActive = selectedPlaylistId === 'all';
+            const firstAllCover = activeTracks.find((t) => t.coverUrl && !brokenCovers[t.id])?.coverUrl;
+            return (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedPlaylistId('all');
+                  setSelectedIds(new Set());
+                }}
+                className="tt-smooth flex shrink-0 items-center gap-2 rounded-xl border px-2.5 py-1.5 text-left active:scale-95"
+                style={{
+                  backgroundColor: isAllActive ? 'var(--accent)' : 'var(--bg-card)',
+                  borderColor: isAllActive ? 'var(--accent)' : 'var(--border-color)',
+                  color: isAllActive ? 'var(--accent-text)' : 'var(--text-main)',
+                }}
+              >
+                <div
+                  className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-lg border"
+                  style={{
+                    backgroundColor: isAllActive ? 'rgba(15, 23, 42, 0.12)' : 'var(--bg-input)',
+                    borderColor: isAllActive ? 'rgba(15, 23, 42, 0.18)' : 'var(--border-color)',
+                  }}
+                >
+                  {firstAllCover ? (
+                    <img src={firstAllCover} alt="Tất cả" className="h-full w-full object-cover" />
+                  ) : (
+                    <Music className="h-3.5 w-3.5" />
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <div className="truncate text-xs font-bold leading-tight">Tất cả</div>
+                  <div
+                    className="text-[10px] leading-tight"
+                    style={{
+                      color: isAllActive ? 'rgba(15, 23, 42, 0.72)' : 'var(--text-muted)',
+                    }}
+                  >
+                    {activeTracks.length} bài
+                  </div>
+                </div>
+              </button>
+            );
+          })()}
+
+          {/* Compact Cards các thư mục tự tạo */}
+          {activePlaylists.map((pl) => {
+            const isActive = selectedPlaylistId === pl.id;
+            const plTracks = activeTracks.filter((t) => Array.isArray(t.playlistIds) && t.playlistIds.includes(pl.id));
+            const cover = plTracks.find((t) => t.coverUrl && !brokenCovers[t.id])?.coverUrl;
+
+            return (
+              <div
+                key={pl.id}
+                onClick={() => {
+                  setSelectedPlaylistId(pl.id);
+                  setSelectedIds(new Set());
+                }}
+                className="tt-smooth flex shrink-0 cursor-pointer items-center gap-2 rounded-xl border py-1.5 pl-2.5 pr-1.5 text-left active:scale-95"
+                style={{
+                  backgroundColor: isActive ? 'var(--accent)' : 'var(--bg-card)',
+                  borderColor: isActive ? 'var(--accent)' : 'var(--border-color)',
+                  color: isActive ? 'var(--accent-text)' : 'var(--text-main)',
+                }}
+              >
+                <div
+                  className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-lg border"
+                  style={{
+                    backgroundColor: isActive ? 'rgba(15, 23, 42, 0.12)' : 'var(--bg-input)',
+                    borderColor: isActive ? 'rgba(15, 23, 42, 0.18)' : 'var(--border-color)',
+                  }}
+                >
+                  {cover ? (
+                    <img src={cover} alt={pl.name} className="h-full w-full object-cover" />
+                  ) : (
+                    <Folder className="h-3.5 w-3.5" />
+                  )}
+                </div>
+                <div className="max-w-[92px] min-w-0">
+                  <div className="truncate text-xs font-bold leading-tight">{pl.name}</div>
+                  <div
+                    className="text-[10px] leading-tight"
+                    style={{
+                      color: isActive ? 'rgba(15, 23, 42, 0.72)' : 'var(--text-muted)',
+                    }}
+                  >
+                    {plTracks.length} bài
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  title="Xóa mục"
+                  onClick={(e) => deletePlaylist(e, pl.id)}
+                  className="tt-smooth inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md hover:bg-red-500/20 hover:text-red-400 active:scale-90"
+                  style={{
+                    color: isActive ? 'rgba(15, 23, 42, 0.65)' : 'var(--text-muted)',
+                  }}
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </section>
 
       {/* Batch Toolbar */}
       {isSelectMode && (
@@ -1775,7 +2069,7 @@ export default function App() {
 
       {/* Playlist Header */}
       <div
-        className="mb-2.5 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider"
+        className="mb-1.5 flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider"
         style={{ color: 'var(--text-muted)' }}
       >
         <span>
@@ -1785,7 +2079,7 @@ export default function App() {
       </div>
 
       {/* Playlist */}
-      <div className="flex flex-col gap-2.5">
+      <div className="flex flex-col gap-1.5">
         {visibleTracks.length === 0 ? (
           <div
             className="animate-fade-in-up flex flex-col items-center rounded-2xl border px-5 py-10 text-center shadow-lg"
@@ -1839,7 +2133,7 @@ export default function App() {
           visibleTracks.map((t, index) => {
             const isCurrent = t.id === currentTrackId;
             const isSelected = isSelectMode && selectedIds.has(t.id);
-            const catObj = activePlaylists.find((p) => t.playlistIds.includes(p.id));
+            const catObj = activePlaylists.find((p) => Array.isArray(t.playlistIds) && t.playlistIds.includes(p.id));
             const hasCover = Boolean(t.coverUrl) && !brokenCovers[t.id];
 
             return (
@@ -1859,12 +2153,15 @@ export default function App() {
                   }
                   dragSrcIdRef.current = null;
                 }}
-                className={`group tt-smooth animate-track-enter flex items-center gap-2.5 rounded-2xl border p-2.5 shadow-sm ${
+                className={`group tt-smooth animate-track-enter flex items-center gap-2 rounded-xl border px-2 py-1.5 shadow-sm backdrop-blur-xs ${
                   exitingTrackIds.has(t.id) ? 'track-exiting' : ''
                 }`}
                 style={{
                   animationDelay: `${index < 10 ? index * 30 : 0}ms`,
-                  backgroundColor: isCurrent || isSelected ? 'var(--bg-input)' : 'var(--bg-card)',
+                  backgroundColor:
+                    isCurrent || isSelected
+                      ? 'color-mix(in srgb, var(--bg-input) 82%, transparent)'
+                      : 'color-mix(in srgb, var(--bg-card) 74%, transparent)',
                   borderColor: isCurrent || isSelected ? 'var(--accent)' : 'var(--border-color)',
                   willChange: isCurrent ? 'transform' : undefined,
                 }}
@@ -1922,7 +2219,7 @@ export default function App() {
                       playTrackById(t.id);
                     }
                   }}
-                  className="relative flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-xl border"
+                  className="relative flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-lg border"
                   style={{
                     borderColor: isCurrent ? 'var(--accent)' : 'var(--border-color)',
                     backgroundColor: 'var(--bg-input)',
@@ -1967,21 +2264,21 @@ export default function App() {
                   }}
                   className="min-w-0 flex-1 cursor-pointer"
                 >
-                  <div className="truncate text-sm font-semibold" style={{ color: 'var(--text-main)' }}>
+                  <div className="truncate text-[13px] font-semibold leading-tight" style={{ color: 'var(--text-main)' }}>
                     {t.title}
                   </div>
                   <div className="mt-0.5 flex items-center gap-1.5">
-                    <span className="min-w-0 truncate text-xs" style={{ color: 'var(--text-muted)' }}>
+                    <span className="min-w-0 truncate text-[11px]" style={{ color: 'var(--text-muted)' }}>
                       {t.author}
                     </span>
                     {t.durationSec > 0 && (
-                      <span className="shrink-0 text-[11px] tabular-nums" style={{ color: 'var(--text-muted)' }}>
+                      <span className="shrink-0 text-[10px] tabular-nums" style={{ color: 'var(--text-muted)' }}>
                         • {formatTime(t.durationSec)}
                       </span>
                     )}
                     {selectedPlaylistId === 'all' && catObj && (
                       <span
-                        className="shrink-0 rounded px-1.5 py-0.5 text-[10px]"
+                        className="shrink-0 rounded px-1.5 py-0.5 text-[9px]"
                         style={{ backgroundColor: 'var(--bg-input)', color: 'var(--text-muted)' }}
                       >
                         {catObj.name}
@@ -1995,28 +2292,28 @@ export default function App() {
                     <button
                       onClick={() => downloadTrackById(t)}
                       title="Tải file MP3"
-                      className="rounded-lg p-1.5 transition duration-150 hover:bg-slate-500/15 active:scale-90"
+                      className="rounded-lg p-1 transition duration-150 hover:bg-slate-500/15 active:scale-90"
                     >
                       <Download className="h-3.5 w-3.5" />
                     </button>
                     <button
                       onClick={() => setCatModalTrackIds([t.id])}
                       title="Chuyển mục"
-                      className="rounded-lg p-1.5 transition duration-150 hover:bg-slate-500/15 active:scale-90"
+                      className="rounded-lg p-1 transition duration-150 hover:bg-slate-500/15 active:scale-90"
                     >
                       <Folder className="h-3.5 w-3.5" />
                     </button>
                     <button
                       onClick={() => renameTrack(t)}
                       title="Đổi tên"
-                      className="rounded-lg p-1.5 transition duration-150 hover:bg-slate-500/15 active:scale-90"
+                      className="rounded-lg p-1 transition duration-150 hover:bg-slate-500/15 active:scale-90"
                     >
                       <Edit3 className="h-3.5 w-3.5" />
                     </button>
                     <button
                       onClick={() => deleteTracksByIds([t.id])}
                       title="Xóa"
-                      className="rounded-lg p-1.5 transition duration-150 hover:bg-red-500/15 hover:text-red-400 active:scale-90"
+                      className="rounded-lg p-1 transition duration-150 hover:bg-red-500/15 hover:text-red-400 active:scale-90"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -2027,6 +2324,8 @@ export default function App() {
           })
         )}
       </div>
+      </>
+      )}
 
       {/* Category Modal */}
       {catModalTrackIds && (
@@ -2166,64 +2465,8 @@ export default function App() {
         </div>
       )}
 
-      {/* Sync & Settings Modal */}
-      <SyncSettingsModal
-        isOpen={isSettingsModalOpen}
-        onClose={() => setIsSettingsModalOpen(false)}
-        theme={settings.theme}
-        onChangeTheme={handleChangeTheme}
-        isLoudnessOn={isLoudnessOn}
-        onToggleLoudness={() => {
-          const next = !isLoudnessOn;
-          setIsLoudnessOn(next);
-          localStorage.setItem('tt_loudness_on', String(next));
-        }}
-        isNormOn={isNormOn}
-        onToggleNorm={() => {
-          const next = !isNormOn;
-          setIsNormOn(next);
-          localStorage.setItem('tt_norm_on', String(next));
-        }}
-        isBassOn={isBassOn}
-        onToggleBass={() => {
-          const next = !isBassOn;
-          setIsBassOn(next);
-          localStorage.setItem('tt_bass_on', String(next));
-        }}
-        isShakeEnabled={isShakeEnabled}
-        onToggleShake={async () => {
-          if (!isShakeEnabled && typeof (DeviceMotionEvent as any)?.requestPermission === 'function') {
-            try {
-              const perm = await (DeviceMotionEvent as any).requestPermission();
-              if (perm !== 'granted') return;
-            } catch {}
-          }
-          const next = !isShakeEnabled;
-          setIsShakeEnabled(next);
-          localStorage.setItem('tt_shake_on', String(next));
-        }}
-        isVisualizerOn={isVisualizerOn}
-        onToggleVisualizer={() => {
-          const next = !isVisualizerOn;
-          setIsVisualizerOn(next);
-          localStorage.setItem('tt_visualizer_on', String(next));
-        }}
-        syncStatus={syncStatus}
-        savedFirebaseConfig={firebaseConfig}
-        onSaveFirebaseConfig={async (cfg) => {
-          saveFirebaseConfig(cfg);
-          setFirebaseConfig(cfg);
-          await setupFirebase(cfg);
-        }}
-        onForceSync={async () => {
-          if (firebaseConfig) {
-            await pushAllToRemote(firebaseConfig.syncRoomKey, tracks, playlists);
-            setStatus('Đã đồng bộ dữ liệu lên Firebase!');
-          }
-        }}
-      />
-
-      {/* Bottom Player */}
+      {/* Bottom Player (hiện ở tab Thư viện & Chỉnh nhạc; ẩn ở tab Chủ đề & Cài đặt) */}
+      {showPlayer && (
       <PlayerControls
         currentTrack={currentTrack}
         isPlaying={isPlaying}
@@ -2231,11 +2474,7 @@ export default function App() {
         duration={duration}
         loopMode={loopMode}
         isShuffle={isShuffle}
-        isFxOpen={isFxOpen}
-        pointA={pointA}
-        pointB={pointB}
-        playbackRate={playbackRate}
-        isLoudnessOn={isLoudnessOn}
+        isStudioActive={activeTab === 'studio'}
         isVisualizerOn={isVisualizerOn}
         canvasRef={canvasRef}
         onTogglePlay={togglePlay}
@@ -2256,42 +2495,59 @@ export default function App() {
             audioRef.current.currentTime = (percent / 100) * duration;
           }
         }}
-        onToggleFx={() => setIsFxOpen((v) => !v)}
-        onSetPointA={() => {
-          if (!duration) return;
-          const cur = audioRef.current?.currentTime || 0;
-          setPointA(cur);
-          if (pointB !== null && pointB <= cur) setPointB(null);
-        }}
-        onSetPointB={() => {
-          if (!duration || !audioRef.current) return;
-          const a = pointA ?? 0;
-          if (audioRef.current.currentTime <= a) {
-            alert('Điểm B phải nằm sau điểm A!');
-            return;
-          }
-          if (pointA === null) setPointA(0);
-          setPointB(audioRef.current.currentTime);
-          audioRef.current.currentTime = a;
-        }}
-        onClearAB={() => {
-          setPointA(null);
-          setPointB(null);
-        }}
-        onExportTrimmed={handleExportTrimmed}
-        onChangeSpeed={(rate) => {
-          setPlaybackRate(rate);
-          if (audioRef.current) {
-            audioRef.current.defaultPlaybackRate = rate;
-            audioRef.current.playbackRate = rate;
-          }
-        }}
-        onToggleLoudness={() => {
-          const next = !isLoudnessOn;
-          setIsLoudnessOn(next);
-          localStorage.setItem('tt_loudness_on', String(next));
+        onOpenStudio={() => {
+          setActiveTab((prev) => (prev === 'studio' ? 'library' : 'studio'));
+          window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
       />
+      )}
+
+      {/* Bottom Navigation Tab Bar */}
+      <nav
+        className="fixed bottom-0 left-0 right-0 z-40 border-t backdrop-blur-xl"
+        style={{
+          backgroundColor: 'color-mix(in srgb, var(--bg-card) 86%, transparent)',
+          borderColor: 'var(--border-color)',
+          paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+        }}
+      >
+        <div className="mx-auto grid h-[54px] max-w-[600px] grid-cols-4">
+          {(
+            [
+              { id: 'library', label: 'Thư viện', icon: Music },
+              { id: 'studio', label: 'Chỉnh nhạc', icon: Scissors },
+              { id: 'themes', label: 'Chủ đề', icon: Palette },
+              { id: 'settings', label: 'Cài đặt', icon: Settings },
+            ] as const
+          ).map((item) => {
+            const Icon = item.icon;
+            const active = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  setActiveTab(item.id);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className="tt-smooth relative flex flex-col items-center justify-center gap-0.5 active:scale-95"
+                style={{
+                  color: active ? 'var(--accent)' : 'var(--text-muted)',
+                }}
+              >
+                {active && (
+                  <span
+                    className="absolute top-0 h-0.5 w-8 rounded-b-full"
+                    style={{ backgroundColor: 'var(--accent)' }}
+                  />
+                )}
+                <Icon className="h-[18px] w-[18px]" strokeWidth={active ? 2.4 : 1.8} />
+                <span className={`text-[10px] ${active ? 'font-bold' : 'font-medium'}`}>{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
 
       <audio ref={audioRef} crossOrigin="anonymous" />
     </div>

@@ -147,10 +147,11 @@ export function mergeByUpdatedAt<T extends { id: string; updatedAt: number }>(
 ): { merged: T[]; changed: boolean } {
   const map = new Map<string, T>();
   for (const item of localList) {
+    if (!item || !item.id) continue;
     map.set(item.id, item);
   }
   let changed = false;
-  for (const [id, remote] of Object.entries(remoteMap)) {
+  for (const [id, remote] of Object.entries(remoteMap || {})) {
     if (!remote || typeof remote.updatedAt !== 'number') continue;
     const local = map.get(id);
     if (!local || remote.updatedAt > local.updatedAt) {
@@ -159,4 +160,34 @@ export function mergeByUpdatedAt<T extends { id: string; updatedAt: number }>(
     }
   }
   return { merged: Array.from(map.values()), changed };
+}
+
+export function normalizeTrackRecord(t: Partial<TrackRecord>, fallbackId: string): TrackRecord {
+  const now = Date.now();
+  return {
+    id: String(t.id || fallbackId),
+    title: typeof t.title === 'string' && t.title.trim() ? t.title : 'Không rõ tiêu đề',
+    author: typeof t.author === 'string' ? t.author : 'TikTok',
+    sourceUrl: typeof t.sourceUrl === 'string' ? t.sourceUrl : '',
+    audioUrl: typeof t.audioUrl === 'string' ? t.audioUrl : '',
+    coverUrl: typeof t.coverUrl === 'string' ? t.coverUrl : '',
+    durationSec: typeof t.durationSec === 'number' && Number.isFinite(t.durationSec) ? t.durationSec : 0,
+    playlistIds: Array.isArray(t.playlistIds) ? t.playlistIds.map(String) : [],
+    sortOrder: typeof t.sortOrder === 'number' ? t.sortOrder : undefined,
+    createdAt: typeof t.createdAt === 'number' ? t.createdAt : now,
+    updatedAt: typeof t.updatedAt === 'number' ? t.updatedAt : now,
+    deleted: Boolean(t.deleted),
+    hasLocalBlob: t.hasLocalBlob,
+  };
+}
+
+export function normalizePlaylistRecord(p: Partial<PlaylistRecord>, fallbackId: string): PlaylistRecord {
+  const now = Date.now();
+  return {
+    id: String(p.id || fallbackId),
+    name: typeof p.name === 'string' && p.name.trim() ? p.name : 'Mục nhạc',
+    trackIds: Array.isArray(p.trackIds) ? p.trackIds.map(String) : [],
+    updatedAt: typeof p.updatedAt === 'number' ? p.updatedAt : now,
+    deleted: Boolean(p.deleted),
+  };
 }

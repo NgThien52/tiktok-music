@@ -24,6 +24,7 @@ export interface PlaylistRecord extends BaseRecord {
 
 export interface AppSettings {
   theme: 'dark' | 'light' | 'system';
+  themeId?: string;
   schemaVersion: number;
   updatedAt: number;
 }

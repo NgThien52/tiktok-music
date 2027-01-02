@@ -10,7 +10,9 @@
   --accent: #E2E8F0;
   --accent-hover: #CBD5E1;
   --accent-text: #0F172A;
+  --accent-rgb: 226, 232, 240;
   --danger: #EF4444;
+  --bg-pattern: none;
   --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -24,6 +26,7 @@ html.theme-light {
   --accent: #334155;
   --accent-hover: #1E293B;
   --accent-text: #F1F5F9;
+  --accent-rgb: 51, 65, 85;
   --danger: #DC2626;
 }
 
@@ -32,15 +35,24 @@ html.theme-light {
   -webkit-tap-highlight-color: transparent;
 }
 
-html,
-body {
+html {
   max-width: 100%;
-  overflow-x: hidden;
+  overflow-x: clip;
+  overflow-y: auto;
   background-color: var(--bg-main);
   color: var(--text-main);
   font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   scroll-behavior: smooth;
-  overscroll-behavior: contain;
+}
+
+body {
+  max-width: 100%;
+  min-height: 100dvh;
+  overflow-x: clip;
+  overflow-y: visible;
+  background-color: transparent;
+  color: var(--text-main);
+  touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
 }
 
@@ -124,11 +136,11 @@ body {
 @keyframes toastSlideIn {
   from {
     opacity: 0;
-    transform: translate3d(-50%, -14px, 0);
+    transform: translate3d(0, -14px, 0);
   }
   to {
     opacity: 1;
-    transform: translate3d(-50%, 0, 0);
+    transform: translate3d(0, 0, 0);
   }
 }
 
@@ -138,7 +150,7 @@ body {
 
 .toast-exit {
   opacity: 0;
-  transform: translate3d(-50%, -12px, 0);
+  transform: translate3d(0, -12px, 0);
   transition:
     opacity 220ms var(--ease-smooth),
     transform 220ms var(--ease-smooth);
